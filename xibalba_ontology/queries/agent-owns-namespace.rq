@@ -1,0 +1,23 @@
+# ASK -- may this agent write to this memory namespace?
+#
+# Placeholders: $agent (IRI), $namespace (IRI)
+#
+# Tenancy is the authorization boundary, not the namespace name. An agent may
+# write any namespace owned by a tenant it is registered with; a namespace
+# belonging to another tenant is a hard no, regardless of naming convention.
+
+PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+
+ASK {
+    ?namespace xb:ownedBy ?tenant .
+    {
+        ?membership a xb:FleetMembership ;
+                    xb:memberAgent $agent ;
+                    xb:memberOf ?tenant ;
+                    xb:registrationState xb:Registered .
+    }
+    UNION
+    {
+        $agent xb:withinTenant ?tenant .
+    }
+}

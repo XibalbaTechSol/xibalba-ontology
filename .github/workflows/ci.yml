@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Load ontology
+        run: |
+          python - <<'PY'
+          import xibalba_ontology as xo
+          graph = xo.load_graph()
+          assert xo.ontology_version() == xo.ONTOLOGY_VERSION
+          print(f"ontology {xo.ontology_version()}: {len(graph)} triples, {len(xo.SHAPE_NAMES)} shapes")
+          for name in xo.SHAPE_NAMES:
+              xo.load_shape(name)
+          print("all shapes parse")
+          PY
+
+      - name: Tests
+        run: pytest -q --maxfail=1
+
+      - name: Build wheel and verify data ships
+        run: |
+          pip install build
+          python -m build --wheel
+          python - <<'PY'
+          import glob, zipfile
+          wheel = glob.glob("dist/*.whl")[0]
+          names = zipfile.ZipFile(wheel).namelist()
+          required = ["ontology/integrity-core.ttl", "queries/fleet-parity.rq", "context/integrity.jsonld"]
+          missing = [r for r in required if not any(n.endswith(r) for n in names)]
+          assert not missing, f"wheel is missing data files: {missing}"
+          shapes = [n for n in names if n.endswith(".shacl.ttl")]
+          assert len(shapes) == 7, f"expected 7 shapes, got {len(shapes)}"
+          print(f"wheel ok: {len(names)} entries, {len(shapes)} shapes")
+          PY

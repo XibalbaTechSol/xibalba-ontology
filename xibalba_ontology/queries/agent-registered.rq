@@ -1,0 +1,17 @@
+# ASK -- is this agent a registered member of its tenant fleet?
+#
+# Placeholder: $agent  (IRI, e.g. did:integrity:...)
+#
+# Precondition gate: run before an agent is granted a writable namespace or a
+# tool-call budget. Registration state, not mere existence, is what is checked:
+# a pending-enrollment claim must not open production capability.
+
+PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+
+ASK {
+    $agent a xb:Agent ;
+           xb:did ?did .
+    ?membership a xb:FleetMembership ;
+                xb:memberAgent $agent ;
+                xb:registrationState xb:Registered .
+}

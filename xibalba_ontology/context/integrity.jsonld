@@ -1,0 +1,57 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "xb": "https://ontology.xibalba.solutions/ns#",
+    "xbi": "https://ontology.xibalba.solutions/instances#",
+    "prov": "http://www.w3.org/ns/prov#",
+    "foaf": "http://xmlns.com/foaf/0.1/",
+    "skos": "http://www.w3.org/2004/02/skos/core#",
+    "odrl": "http://www.w3.org/ns/odrl/2/",
+    "schema": "https://schema.org/",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "sh": "http://www.w3.org/ns/shacl#",
+
+    "did": "xb:did",
+    "displayName": "xb:displayName",
+    "tenantId": "xb:withinTenant",
+    "withinTenant": { "@id": "xb:withinTenant", "@type": "@id" },
+    "hasIdentity": { "@id": "xb:hasIdentity", "@type": "@id" },
+
+    "registrationState": { "@id": "xb:registrationState", "@type": "@vocab" },
+    "enrolledAt": { "@id": "xb:enrolledAt", "@type": "xsd:dateTime" },
+    "lastSeenAt": { "@id": "xb:lastSeenAt", "@type": "xsd:dateTime" },
+    "observedOn": "xb:observedOn",
+    "memberAgent": { "@id": "xb:memberAgent", "@type": "@id" },
+    "memberOf": { "@id": "xb:memberOf", "@type": "@id" },
+
+    "signature": "xb:signature",
+    "intentHash": "xb:intentHash",
+    "startedAt": { "@id": "prov:startedAtTime", "@type": "xsd:dateTime" },
+    "endedAt": { "@id": "prov:endedAtTime", "@type": "xsd:dateTime" },
+    "generatedBy": { "@id": "prov:wasGeneratedBy", "@type": "@id" },
+    "associatedWith": { "@id": "prov:wasAssociatedWith", "@type": "@id" },
+
+    "merkleLeafIndex": "xb:merkleLeafIndex",
+    "anchorState": { "@id": "xb:anchorState", "@type": "@vocab" },
+    "anchorTxHash": "xb:anchorTxHash",
+
+    "groundingScore": "xb:groundingScore",
+    "complianceScore": "xb:complianceScore",
+    "sacrificeScore": "xb:sacrificeScore",
+    "entropyScore": "xb:entropyScore",
+    "ais": "xb:ais",
+
+    "senderName": "xb:senderName",
+    "senderEmail": "xb:senderEmail",
+    "senderOrganization": "xb:senderOrganization",
+    "messageBody": "xb:messageBody",
+    "receivedAt": { "@id": "xb:receivedAt", "@type": "xsd:dateTime" },
+
+    "Registered": "xb:Registered",
+    "PendingVerification": "xb:PendingVerification",
+    "Expired": "xb:Expired",
+    "Anchored": "xb:Anchored",
+    "Pending": "xb:Pending",
+    "Failed": "xb:Failed"
+  }
+}

@@ -1,0 +1,64 @@
+"""Canonical namespace bindings for the Integrity Protocol ontology.
+
+Everything in this package resolves its terms through here. No consumer should
+hard-code a namespace string.
+"""
+
+from __future__ import annotations
+
+from rdflib import Namespace
+from rdflib.namespace import OWL, RDF, RDFS, XSD  # noqa: F401  (re-exported)
+
+#: Term namespace for the Integrity Protocol core ontology.
+XB = Namespace("https://ontology.xibalba.solutions/ns#")
+
+#: Instance namespace. DIDs are used directly as IRIs where available.
+XBI = Namespace("https://ontology.xibalba.solutions/instances#")
+
+# Reused vocabularies -- imported, never re-declared.
+PROV = Namespace("http://www.w3.org/ns/prov#")
+FOAF = Namespace("http://xmlns.com/foaf/0.1/")
+SKOS = Namespace("http://www.w3.org/2004/02/skos/core#")
+ODRL = Namespace("http://www.w3.org/ns/odrl/2/")
+SCHEMA = Namespace("https://schema.org/")
+SH = Namespace("http://www.w3.org/ns/shacl#")
+DCTERMS = Namespace("http://purl.org/dc/terms/")
+
+ONTOLOGY_IRI = "https://ontology.xibalba.solutions/integrity-core"
+ONTOLOGY_VERSION = "0.1.0"
+
+#: The only accepted identity form. Enforced in the TBox (functional property)
+#: and again in ``shapes/agent-registration`` (pattern).
+DID_PATTERN = r"^did:integrity:[0-9a-f]{64}$"
+
+#: Shapes shipped with this package, in validation order.
+SHAPE_NAMES: tuple[str, ...] = (
+    "agent-registration",
+    "span",
+    "receipt",
+    "ais",
+    "fleet-projection",
+    "contact-submission",
+    "clinical-encounter",
+)
+
+PREFIXES: dict[str, Namespace] = {
+    "xb": XB,
+    "xbi": XBI,
+    "prov": PROV,
+    "foaf": FOAF,
+    "skos": SKOS,
+    "odrl": ODRL,
+    "schema": SCHEMA,
+    "sh": SH,
+    "owl": OWL,
+    "rdf": RDF,
+    "rdfs": RDFS,
+    "xsd": XSD,
+}
+
+
+def bind_all(graph) -> None:
+    """Bind every canonical prefix on ``graph`` for readable serialization."""
+    for prefix, ns in PREFIXES.items():
+        graph.bind(prefix, ns, replace=False)

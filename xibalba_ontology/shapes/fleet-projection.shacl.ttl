@@ -1,0 +1,76 @@
+@prefix xb:  <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# ---------------------------------------------------------------------------
+# Gate 5 -- fleet projection.
+#
+# Makes "identical fleet across all UIs" a graph property instead of a
+# screenshot comparison: one membership per (agent, tenant), and every
+# membership resolves to a typed agent with a canonical DID.
+# ---------------------------------------------------------------------------
+
+xb:FleetMembershipShape a sh:NodeShape ;
+    sh:targetClass xb:FleetMembership ;
+    sh:name "Fleet membership" ;
+    sh:description "Exactly one membership per agent per tenant; state and enrollment are mandatory." ;
+    sh:severity sh:Violation ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+
+    sh:property [
+        sh:path xb:memberAgent ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:Agent ;
+        sh:nodeKind sh:IRI ;
+        sh:message "A membership names exactly one agent." ;
+    ] ;
+    sh:property [
+        sh:path xb:memberOf ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:Tenant ;
+        sh:nodeKind sh:IRI ;
+        sh:message "A membership belongs to exactly one tenant." ;
+    ] ;
+    sh:property [
+        sh:path xb:registrationState ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( xb:Registered xb:PendingVerification xb:Expired ) ;
+        sh:message "Registration state must be Registered, PendingVerification, or Expired." ;
+    ] ;
+    sh:property [
+        sh:path xb:enrolledAt ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "Enrollment time is at most one dateTime." ;
+    ] ;
+    sh:property [
+        sh:path xb:lastSeenAt ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "Last-seen time is at most one dateTime." ;
+    ] ;
+    sh:property [
+        sh:path xb:observedOn ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string ;
+        sh:in ( "shield" "cortex" "console" "oracle" "local" ) ;
+        sh:message "A projection states which surface observed it." ;
+    ] ;
+
+    # Duplicate membership for the same (agent, tenant) pair is the exact bug
+    # that produced diverging fleet lists across the four surfaces.
+    sh:sparql [
+        sh:message "Duplicate fleet membership: this (agent, tenant) pair is projected more than once." ;
+        sh:severity sh:Violation ;
+        sh:select """
+            PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+            SELECT $this ?value WHERE {
+                $this xb:memberAgent ?a ; xb:memberOf ?t .
+                ?other a xb:FleetMembership ; xb:memberAgent ?a ; xb:memberOf ?t .
+                FILTER ( ?other != $this )
+                BIND ( ?other AS ?value )
+            }
+        """ ;
+    ] .

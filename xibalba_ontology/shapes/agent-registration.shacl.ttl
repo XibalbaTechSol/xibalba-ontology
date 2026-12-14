@@ -1,0 +1,52 @@
+@prefix xb:  <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# ---------------------------------------------------------------------------
+# Gate 1 -- agent registration.
+#
+# The single constraint that makes fleet parity provable: exactly one DID per
+# agent, in the canonical form. Two DIDs for one actor is how the four surfaces
+# drifted apart in the first place.
+# ---------------------------------------------------------------------------
+
+xb:AgentRegistrationShape a sh:NodeShape ;
+    sh:targetClass xb:Agent ;
+    sh:name "Agent registration" ;
+    sh:description "An agent has one canonical DID, a display name, and belongs to exactly one tenant." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:did ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^did:integrity:[0-9a-f]{64}$" ;
+        sh:message "Agent must carry exactly one DID of the form did:integrity:<64 lowercase hex chars>." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:displayName ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:minLength 1 ;
+        sh:maxLength 120 ;
+        sh:message "Agent must have exactly one display name (1-120 chars)." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:withinTenant ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class xb:Tenant ;
+        sh:nodeKind sh:IRI ;
+        sh:message "Agent must belong to exactly one tenant, typed xb:Tenant." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:hasIdentity ;
+        sh:maxCount 1 ;
+        sh:class xb:Identity ;
+        sh:message "An agent carries at most one cryptographic identity record." ;
+    ] .

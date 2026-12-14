@@ -1,0 +1,32 @@
+# SELECT -- fleet parity across surfaces.
+#
+# Load the Shield, Cortex, Console, and oracle projections into ONE graph (each
+# membership carries xb:observedOn). Then: any DID whose ?surfaces count is less
+# than ?total exists on some surfaces and not others -- exactly the divergence
+# the four UIs used to show. Empty result set == parity holds.
+#
+# Expected total is the number of distinct observedOn values present. Pass
+# ?expected_total explicitly once all four surfaces are wired.
+
+PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+
+SELECT ?did ?surfaces ?total ?displayName WHERE {
+    {
+        SELECT (COUNT(DISTINCT ?s) AS ?total) WHERE {
+            ?m a xb:FleetMembership ;
+               xb:observedOn ?s .
+        }
+    }
+    {
+        SELECT ?did (COUNT(DISTINCT ?surface) AS ?surfaces) (SAMPLE(?name) AS ?displayName) WHERE {
+            ?membership a xb:FleetMembership ;
+                        xb:memberAgent ?agent ;
+                        xb:observedOn ?surface .
+            ?agent xb:did ?did ;
+                   xb:displayName ?name .
+        }
+        GROUP BY ?did
+    }
+    FILTER ( ?surfaces < ?total )
+}
+ORDER BY ASC(?surfaces) ?did

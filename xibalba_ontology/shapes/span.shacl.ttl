@@ -1,0 +1,69 @@
+@prefix xb:   <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# ---------------------------------------------------------------------------
+# Gate 2 -- execution span.
+#
+# sh:closed true. This is the anti-drift gate: a service cannot smuggle an
+# undeclared predicate into a span and have it silently accepted downstream.
+# Every permitted predicate is enumerated below.
+# ---------------------------------------------------------------------------
+
+xb:SpanShape a sh:NodeShape ;
+    sh:targetClass xb:Span ;
+    sh:name "Execution span" ;
+    sh:description "A span is signed, bound to one agent, carries an intent hash, and is timestamped." ;
+    sh:severity sh:Violation ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+
+    sh:property [
+        sh:path prov:wasAssociatedWith ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class xb:Agent ;
+        sh:message "A span must be associated with exactly one agent." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:signature ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:minLength 32 ;
+        sh:message "A span must carry exactly one signature." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:intentHash ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^[0-9a-f]{64}$" ;
+        sh:message "Intent hash must be a sha256 hex digest." ;
+    ] ;
+
+    sh:property [
+        sh:path prov:startedAtTime ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "A span must record exactly one start time." ;
+    ] ;
+
+    sh:property [
+        sh:path prov:endedAtTime ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "A span records at most one end time." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:governedBy ;
+        sh:maxCount 1 ;
+        sh:class xb:PolicyPack ;
+        sh:message "A span is governed by at most one policy pack." ;
+    ] .

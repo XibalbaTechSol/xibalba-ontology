@@ -1,0 +1,38 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "xibalba-ontology"
+version = "0.1.0"
+description = "Shared ontology and SHACL guardrail shapes for Integrity Protocol agent surfaces"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Xibalba Solutions" }]
+license = { text = "MIT" }
+keywords = ["ontology", "shacl", "prov-o", "integrity-protocol", "guardrails", "neurosymbolic"]
+classifiers = [
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Typing :: Typed",
+]
+dependencies = ["rdflib>=7.0"]
+
+[project.optional-dependencies]
+shacl = ["pyshacl>=0.25"]
+store = ["pyoxigraph>=0.4"]
+adapters = ["pydantic>=2.6"]
+dev = [
+  "pytest>=8.0",
+  "pyshacl>=0.25",
+  "pyoxigraph>=0.4",
+  "pydantic>=2.6",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["xibalba_ontology"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

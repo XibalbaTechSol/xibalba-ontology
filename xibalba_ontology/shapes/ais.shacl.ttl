@@ -1,0 +1,78 @@
+@prefix xb:  <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# ---------------------------------------------------------------------------
+# Gate 4 -- Autonomous Integrity Score.
+#
+# Bounds on every dimension, plus the invariant that makes the score
+# zero-tolerant: if any dimension is zero, the total must be zero. The formula
+# is multiplicative, so this is a genuine invariant, not a policy choice.
+# ---------------------------------------------------------------------------
+
+xb:AisScoreShape a sh:NodeShape ;
+    sh:targetClass xb:AisScore ;
+    sh:name "Autonomous Integrity Score" ;
+    sh:description "Four dimensions in [0,1]; total in [0,1000]; zero in any dimension collapses the total." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:groundingScore ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+        sh:minInclusive 0 ; sh:maxInclusive 1 ;
+        sh:message "Grounding score must be in [0,1]." ;
+    ] ;
+    sh:property [
+        sh:path xb:complianceScore ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+        sh:minInclusive 0 ; sh:maxInclusive 1 ;
+        sh:message "Compliance score must be in [0,1]." ;
+    ] ;
+    sh:property [
+        sh:path xb:sacrificeScore ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+        sh:minInclusive 0 ; sh:maxInclusive 1 ;
+        sh:message "Sacrifice score must be in [0,1]." ;
+    ] ;
+    sh:property [
+        sh:path xb:entropyScore ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+        sh:minInclusive 0 ; sh:maxInclusive 1 ;
+        sh:message "Entropy score must be in [0,1]." ;
+    ] ;
+    sh:property [
+        sh:path xb:ais ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+        sh:minInclusive 0 ; sh:maxInclusive 1000 ;
+        sh:message "AIS must be in [0,1000]." ;
+    ] ;
+    sh:property [
+        sh:path xb:scoresAgent ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:Agent ;
+        sh:message "A score applies to exactly one agent." ;
+    ] ;
+
+    sh:sparql [
+        sh:message "Zero-collapse violated: a zero dimension requires AIS = 0." ;
+        sh:severity sh:Violation ;
+        sh:select """
+            PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+            SELECT $this ?value WHERE {
+                $this xb:ais ?value ;
+                      xb:groundingScore ?grounding ;
+                      xb:complianceScore ?compliance ;
+                      xb:sacrificeScore ?sacrifice ;
+                      xb:entropyScore ?entropy .
+                FILTER (
+                    (?grounding = 0 || ?compliance = 0 || ?sacrifice = 0 || ?entropy = 0)
+                    && ?value != 0
+                )
+            }
+        """ ;
+    ] .

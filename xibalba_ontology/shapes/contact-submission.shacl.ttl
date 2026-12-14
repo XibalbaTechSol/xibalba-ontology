@@ -1,0 +1,52 @@
+@prefix xb:     <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix schema: <https://schema.org/> .
+
+# ---------------------------------------------------------------------------
+# Gate 6 -- landing-page contact submission.
+#
+# Mirrors the unified ContactRequest payload already shipped on all four
+# Render services (name, email, organization, message; honeypot excluded).
+# ---------------------------------------------------------------------------
+
+xb:ContactSubmissionShape a sh:NodeShape ;
+    sh:targetClass xb:ContactSubmission ;
+    sh:name "Contact submission" ;
+    sh:description "Contact form payload from any Xibalba landing page." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:senderName ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:minLength 1 ; sh:maxLength 120 ;
+        sh:message "Name is required (1-120 chars)." ;
+    ] ;
+    sh:property [
+        sh:path xb:senderEmail ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^[^@\\s]+@[^@\\s]+\\.[A-Za-z]{2,}$" ;
+        sh:message "A well-formed email address is required." ;
+    ] ;
+    sh:property [
+        sh:path xb:senderOrganization ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:maxLength 160 ;
+        sh:message "Organization is optional, up to 160 chars." ;
+    ] ;
+    sh:property [
+        sh:path xb:messageBody ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:minLength 1 ; sh:maxLength 5000 ;
+        sh:message "Message body is required (1-5000 chars)." ;
+    ] ;
+    sh:property [
+        sh:path xb:receivedAt ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "Server-side receipt time is required." ;
+    ] .

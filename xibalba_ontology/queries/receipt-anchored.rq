@@ -1,0 +1,15 @@
+# ASK -- is this receipt anchored on-chain?
+#
+# Placeholder: $receipt (IRI)
+#
+# PostToolUse gate for evidence claims. "Anchored" without a transaction hash is
+# not evidence; it is an unverified assertion, and the shape layer rejects it.
+
+PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+
+ASK {
+    $receipt a xb:Receipt ;
+             xb:anchorState xb:Anchored ;
+             xb:anchorTxHash ?tx .
+    FILTER ( REGEX(STR(?tx), "^0x[0-9a-f]{64}$") )
+}

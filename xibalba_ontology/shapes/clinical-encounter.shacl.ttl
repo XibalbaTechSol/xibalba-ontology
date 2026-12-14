@@ -1,0 +1,49 @@
+@prefix xb:   <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+
+# ---------------------------------------------------------------------------
+# Gate 7 -- clinical encounter (pca-os).
+#
+# The HIPAA pack expressed as graph shape: no encounter without a patient and
+# an explicit consent basis, and no encounter outside a governing policy pack.
+# ---------------------------------------------------------------------------
+
+xb:ClinicalEncounterShape a sh:NodeShape ;
+    sh:targetClass xb:Encounter ;
+    sh:name "Care encounter" ;
+    sh:description "An encounter references one patient, one consent basis, one governing policy pack, and a start time." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:encounterPatient ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:Patient ;
+        sh:nodeKind sh:IRI ;
+        sh:message "An encounter must reference exactly one patient." ;
+    ] ;
+    sh:property [
+        sh:path xb:consentBasis ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:Consent ;
+        sh:message "An encounter requires exactly one consent basis (HIPAA pack)." ;
+    ] ;
+    sh:property [
+        sh:path xb:governedBy ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:PolicyPack ;
+        sh:message "An encounter must be governed by exactly one policy pack." ;
+    ] ;
+    sh:property [
+        sh:path prov:startedAtTime ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "An encounter must record exactly one start time." ;
+    ] ;
+    sh:property [
+        sh:path prov:endedAtTime ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "An encounter records at most one end time." ;
+    ] .
