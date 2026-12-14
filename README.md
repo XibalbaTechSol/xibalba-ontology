@@ -90,8 +90,12 @@ makes fleet parity provable instead of aspirational.
 | syntax | Pydantic (in consumer repos) | is it well-formed? |
 | graph shape | SHACL | does it match the required shape? |
 | ground truth | SPARQL ASK | is it true in this graph? |
-| policy | ODRL / SWRL | what rule applies? |
+| policy | ODRL + SHACL-SPARQL | what rule applies? |
 | lineage | PROV-O | who did it, from what, when? |
+
+See [docs/guardrails.md](docs/guardrails.md) for the normative mapping, the BCC
+disambiguation (Bounded Context Constraints, not "Behavioral Commitment
+Chain"), and why enforceable rules are SHACL-SPARQL rather than SWRL.
 
 ## Status
 
