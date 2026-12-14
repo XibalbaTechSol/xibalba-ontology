@@ -1,0 +1,103 @@
+@prefix xb:   <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# ---------------------------------------------------------------------------
+# Gate 2a -- action proposal (PreToolUse).
+#
+# Runs BEFORE the tool: a proposal is an intention, so every field that would
+# let an action widen its own blast radius is pinned to cardinality one. The
+# closed shape is deliberate -- a service cannot invent an extra target, an
+# extra action class, or a free-form override and have the gate ignore it.
+#
+# This shape answers "is the proposal well formed". It does not answer "is the
+# agent allowed" -- that is a fact about the graph, checked by
+# queries/action-authorized.rq and queries/zone-permits-action.rq.
+# ---------------------------------------------------------------------------
+
+xb:ActionProposalShape a sh:NodeShape ;
+    sh:targetClass xb:ActionProposal ;
+    sh:name "Action proposal" ;
+    sh:description "One agent, one action class, one target, one intent hash, timestamped; escalate requires human approval." ;
+    sh:severity sh:Violation ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+
+    sh:property [
+        sh:path xb:proposedBy ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class xb:Agent ;
+        sh:nodeKind sh:IRI ;
+        sh:message "A proposal must name exactly one proposing agent." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:proposalActionClass ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class xb:ActionClass ;
+        sh:nodeKind sh:IRI ;
+        sh:message "A proposal must declare exactly one action class." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:targetEntity ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:message "A proposal must target exactly one entity; multiple targets are a blast-radius widening." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:intentHash ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^[0-9a-f]{64}$" ;
+        sh:message "A proposal must carry the sha256 intent hash that BCC evaluates." ;
+    ] ;
+
+    sh:property [
+        sh:path prov:generatedAtTime ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "A proposal must be timestamped so freshness is checkable." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:signature ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:minLength 32 ;
+        sh:message "A signed proposal carries at most one signature." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:requiresHumanApproval ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:boolean ;
+        sh:message "Human-approval flag is at most one boolean." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:governedBy ;
+        sh:maxCount 1 ;
+        sh:class xb:PolicyPack ;
+        sh:message "A proposal is governed by at most one policy pack." ;
+    ] ;
+
+    sh:sparql [
+        sh:message "An escalate proposal must set requiresHumanApproval true." ;
+        sh:severity sh:Violation ;
+        sh:select """
+            PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+            SELECT $this WHERE {
+                $this xb:proposalActionClass xb:Escalate .
+                FILTER NOT EXISTS { $this xb:requiresHumanApproval true }
+            }
+        """ ;
+    ] .

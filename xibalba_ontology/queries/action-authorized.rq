@@ -1,0 +1,41 @@
+# ASK -- may this proposal be authorized by delegated authority?
+#
+# Placeholders: $proposal (IRI), $now (xsd:dateTime)
+#
+# Truth layer, not shape layer: the proposal can be perfectly well formed and
+# still be unauthorized, because authorization is a fact about the graph.
+#
+# Three independent ways to fail, all of which must pass at once:
+#   1. an unrevoked grant to the proposing agent,
+#   2. whose granted class rank covers the proposed class rank,
+#   3. that has not expired, in the same tenant the agent belongs to.
+#
+# $now is bound explicitly rather than using NOW(): a gate whose answer changes
+# with the query engine's clock is not reproducible, and a replayed proposal
+# must get the answer the gate would have given at the recorded time.
+
+PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+
+ASK {
+    $proposal xb:proposedBy ?agent ;
+              xb:proposalActionClass ?class .
+
+    ?class xb:actionRank ?need .
+
+    ?agent xb:withinTenant ?tenant .
+
+    ?grant a xb:AuthorityGrant ;
+           xb:grantedTo ?agent ;
+           xb:grantsActionClass ?grantedClass ;
+           xb:grantTenant ?tenant ;
+           xb:validUntil ?until .
+
+    ?grantedClass xb:actionRank ?grantedRank .
+
+    OPTIONAL { ?grant xb:validFrom ?from }
+
+    FILTER ( ?until > $now )
+    FILTER ( !BOUND(?from) || ?from <= $now )
+    FILTER NOT EXISTS { ?grant xb:revokedAt ?revoked . FILTER ( ?revoked <= $now ) }
+    FILTER ( ?class = xb:Escalate || ?grantedRank >= ?need )
+}

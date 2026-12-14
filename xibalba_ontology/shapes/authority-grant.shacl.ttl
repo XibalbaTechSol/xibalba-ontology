@@ -1,0 +1,94 @@
+@prefix xb:   <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+
+# ---------------------------------------------------------------------------
+# Gate 2b -- authority grant.
+#
+# A grant is the delegated-authority artifact behind "may it act, and for
+# whom". Two structural rules carry most of the weight:
+#
+# 1. sh:minCount 1 on xb:validUntil. A grant with no expiry is a permanent
+#    capability; that is never what a delegation meant.
+# 2. sh:minCount 1 on xb:grantTenant. Authority never crosses a tenant
+#    boundary, whatever the action class.
+#
+# Revocation is a timestamp (xb:revokedAt), not a deletion: the evidence that
+# the authority once existed has to survive the revocation.
+# ---------------------------------------------------------------------------
+
+xb:AuthorityGrantShape a sh:NodeShape ;
+    sh:targetClass xb:AuthorityGrant ;
+    sh:name "Authority grant" ;
+    sh:description "A principal delegates one action class to one agent within one tenant, until a stated time." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:grantedBy ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:message "A grant must name exactly one delegating principal." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:grantedTo ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class xb:Agent ;
+        sh:nodeKind sh:IRI ;
+        sh:message "A grant must name exactly one grantee agent." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:grantsActionClass ;
+        sh:minCount 1 ;
+        sh:class xb:ActionClass ;
+        sh:nodeKind sh:IRI ;
+        sh:message "A grant must name at least one action class." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:grantTenant ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class xb:Tenant ;
+        sh:nodeKind sh:IRI ;
+        sh:message "A grant must be scoped to exactly one tenant." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:validFrom ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "A grant records at most one start time." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:validUntil ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "A grant must carry an expiry; an open-ended grant is a permanent capability." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:revokedAt ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "Revocation is at most one timestamp; the grant itself is never deleted." ;
+    ] ;
+
+    sh:sparql [
+        sh:message "A grant cannot expire before it begins." ;
+        sh:severity sh:Violation ;
+        sh:select """
+            PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+            SELECT $this ?from ?until WHERE {
+                $this xb:validFrom ?from ;
+                      xb:validUntil ?until .
+                FILTER (?until <= ?from)
+            }
+        """ ;
+    ] .

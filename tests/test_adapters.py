@@ -105,3 +105,77 @@ def test_jsonld_round_trip_preserves_fleet():
     reloaded = parse_jsonld(document)
     assert len(reloaded) > 0
     assert validate(reloaded, "fleet-projection").conforms
+
+
+def test_proposal_adapter_conforms():
+    from xibalba_ontology.adapters import proposal_to_graph
+
+    graph = proposal_to_graph(
+        {
+            "proposal_id": "p1",
+            "agent_did": DID,
+            "tenant_id": TENANT,
+            "action_class": "execute",
+            "target": "https://ontology.xibalba.solutions/instances#order/42",
+            "intent_hash": "c" * 64,
+        }
+    )
+    result = validate(graph, "action-proposal")
+    assert result.conforms, result.messages()
+
+
+def test_proposal_adapter_escalate_sets_human_approval():
+    from xibalba_ontology.adapters import proposal_to_graph
+
+    graph = proposal_to_graph(
+        {
+            "proposal_id": "p2",
+            "agent_did": DID,
+            "tenant_id": TENANT,
+            "action_class": "escalate",
+            "target": "order/42",
+            "intent_hash": "c" * 64,
+        }
+    )
+    assert validate(graph, "action-proposal").conforms
+
+
+def test_proposal_uri_is_deterministic():
+    from xibalba_ontology.adapters import proposal_uri
+
+    assert proposal_uri({"proposal_id": "p9"}) == proposal_uri({"id": "p9"})
+
+
+def test_authority_adapter_conforms():
+    from xibalba_ontology.adapters import authority_to_graph
+
+    graph = authority_to_graph(
+        {
+            "grant_id": "g1",
+            "granted_by": OTHER,
+            "granted_to": DID,
+            "grants_action_class": ["read", "execute"],
+            "tenant_id": TENANT,
+            "valid_from": "2026-01-01T00:00:00Z",
+            "valid_until": "2027-01-01T00:00:00Z",
+        }
+    )
+    result = validate(graph, "authority-grant")
+    assert result.conforms, result.messages()
+
+
+def test_unknown_action_class_raises_instead_of_defaulting():
+    import pytest
+
+    from xibalba_ontology.adapters import proposal_to_graph
+
+    with pytest.raises(ValueError, match="unknown action class"):
+        proposal_to_graph(
+            {
+                "proposal_id": "p3",
+                "agent_did": DID,
+                "action_class": "yolo",
+                "target": "order/1",
+                "intent_hash": "c" * 64,
+            }
+        )

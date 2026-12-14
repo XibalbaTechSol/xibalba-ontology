@@ -22,7 +22,7 @@ lists could not agree.
 ## Install
 
 ```bash
-pip install "xibalba-ontology[shacl] @ git+https://github.com/XibalbaTechSol/xibalba-ontology@v0.1.0"
+pip install "xibalba-ontology[shacl] @ git+https://github.com/XibalbaTechSol/xibalba-ontology@v0.2.0"
 ```
 
 Extras: `shacl` (validation), `store` (pyoxigraph), `adapters` (pydantic),
@@ -48,8 +48,49 @@ print(result.conforms, result.messages())
 validate(data, "agent-registration", raise_on_fail=True)  # -> GuardrailViolation
 ```
 
-Shapes available: `agent-registration`, `span`, `receipt`, `ais`,
-`fleet-projection`, `contact-submission`, `clinical-encounter`.
+Shapes available: `agent-registration`, `authority-grant`, `action-proposal`,
+`span`, `receipt`, `ais`, `fleet-projection`, `contact-submission`,
+`clinical-encounter`.
+
+### The action gate (PreToolUse)
+
+Shape checks well-formedness. Authorization is a fact about the graph, so it
+is checked by ASK preconditions — behind one `guard()` decision envelope that
+runs shape first, then truth, cheapest-first, and fails closed on any error:
+
+```python
+from xibalba_ontology import guard
+from xibalba_ontology.adapters import proposal_to_graph, proposal_uri
+
+payload = {
+    "proposal_id": "p1",
+    "agent_did": "did:integrity:" + "a" * 64,
+    "tenant_id": "jacob-v-universe-org",
+    "action_class": "execute",
+    "target": "https://ontology.xibalba.solutions/instances#order/42",
+    "intent_hash": "c" * 64,
+}
+graph = proposal_to_graph(payload)   # merge grants / zone / membership triples in
+
+decision = guard(
+    graph,
+    shape="action-proposal",
+    preconditions=["agent-registered", "action-authorized", "zone-permits-action"],
+    bindings={"proposal": proposal_uri(payload)},
+    now="2026-12-14T04:00:00Z",        # explicit clock: replays stay reproducible
+)
+if not decision.allowed:
+    return JSONResponse(decision.to_dict(), status_code=422)
+```
+
+`action-authorized` requires an unrevoked, unexpired grant in the agent's
+tenant whose action-rank covers the proposal. `zone-permits-action` caps the
+proposal by the oracle-computed control zone. **Escalate is exempt from both
+rank tests**: a demoted agent must always be able to hand the decision to a
+human, and an escalate proposal must set `requiresHumanApproval true` (shape
+enforced). The policy stage itself (the signed BCC pack in `bcc_middleware`)
+is deliberately not reimplemented here — `guard()` authorizes the proposal,
+then the pack decides.
 
 ## Layout
 
@@ -78,6 +119,9 @@ xibalba_ontology/
 | `xb:FleetMembership` | `prov:Entity` | **reified** agent↔tenant relation with state |
 | `xb:AisScore` | — | grounding/compliance/sacrifice/entropy dimensions |
 | `xb:ContactSubmission` | `schema:Message` | unified contact form payload |
+| `xb:ActionProposal` | `prov:Plan` | PreToolUse claim: one agent, one class, one target |
+| `xb:AuthorityGrant` | `prov:Entity` | delegated permission, tenant-scoped, expiry mandatory |
+| `xb:ControlZone` | `prov:Entity` | oracle green/yellow/red ceiling over action classes |
 
 Identity is a **functional** property: an agent has exactly one
 `xb:did`, matching `^did:integrity:[0-9a-f]{64}$`. That single constraint is what
@@ -99,6 +143,10 @@ Chain"), and why enforceable rules are SHACL-SPARQL rather than SWRL.
 
 ## Status
 
+- `v0.2.0` — authority/action gate: `xb:ActionProposal`, `xb:AuthorityGrant`,
+  `xb:ControlZone` with action ranks; nine shapes; `action-authorized` and
+  `zone-permits-action` ASK preconditions behind `guard()` (shape → truth,
+  fail-closed, explicit-clock).
 - `v0.1.0` — TBox, seven shapes, four queries, adapters, CI.
 - Phase 1 (read-only JSON-LD on live endpoints) is consumer-side work and
   intentionally not enabled here.

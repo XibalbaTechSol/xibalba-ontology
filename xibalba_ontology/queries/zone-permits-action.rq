@@ -1,0 +1,27 @@
+# ASK -- does this agent's control zone permit this proposal?
+#
+# Placeholders: $proposal (IRI)
+#
+# The zone is the oracle's judgement, not the agent's self-report: an agent
+# with no zone at all fails this query, which is the fail-closed direction. The
+# comparison is on xb:actionRank so the class list can grow without editing
+# every query.
+#
+# Escalate is permitted in every zone by explicit exception. A red agent that
+# cannot ask a human is a red agent that will either stall or route around the
+# gate, and both are worse than the escalation.
+
+PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+
+ASK {
+    $proposal xb:proposedBy ?agent ;
+              xb:proposalActionClass ?class .
+
+    ?class xb:actionRank ?need .
+
+    ?agent xb:hasControlZone ?zone .
+    ?zone xb:zoneCeiling ?ceiling .
+    ?ceiling xb:actionRank ?allowed .
+
+    FILTER ( ?class = xb:Escalate || ?need <= ?allowed )
+}

@@ -135,3 +135,60 @@ def test_raise_on_fail_gives_machine_readable_reasons():
     assert envelope["conforms"] is False
     assert envelope["reasons"][0]["shape"] == "agent-registration"
     assert envelope["reasons"][0]["message"]
+
+
+def test_action_proposal_accepts_valid():
+    graph, _ = fx.proposal_graph()
+    result = validate(graph, "action-proposal")
+    assert result.conforms, result.messages()
+
+
+def test_action_proposal_rejects_missing_intent_hash():
+    graph, _ = fx.proposal_graph(intent_hash=None)
+    result = validate(graph, "action-proposal")
+    assert not result.conforms
+
+
+def test_action_proposal_rejects_multiple_targets():
+    graph, _ = fx.proposal_graph(extra_target=True)
+    result = validate(graph, "action-proposal")
+    assert not result.conforms
+    assert any("exactly one entity" in m for m in result.messages())
+
+
+def test_action_proposal_rejects_unknown_predicate():
+    graph, _ = fx.proposal_graph(extra_predicate=True)
+    result = validate(graph, "action-proposal")
+    assert not result.conforms
+    assert any("Closed" in m or "closed" in m for m in result.messages())
+
+
+def test_action_proposal_escalate_requires_human_approval():
+    graph, _ = fx.proposal_graph(action_class=XB.Escalate, requires_human_approval=False)
+    result = validate(graph, "action-proposal")
+    assert not result.conforms
+    assert any("requiresHumanApproval" in m for m in result.messages())
+
+
+def test_action_proposal_escalate_accepts_human_approval():
+    graph, _ = fx.proposal_graph(action_class=XB.Escalate, requires_human_approval=True)
+    result = validate(graph, "action-proposal")
+    assert result.conforms, result.messages()
+
+
+def test_authority_grant_accepts_valid():
+    result = validate(fx.authority_graph(), "authority-grant")
+    assert result.conforms, result.messages()
+
+
+def test_authority_grant_rejects_missing_expiry():
+    result = validate(fx.authority_graph(valid_until=None), "authority-grant")
+    assert not result.conforms
+    assert any("expiry" in m for m in result.messages())
+
+
+def test_authority_grant_rejects_expiry_before_start():
+    graph = fx.authority_graph(valid_from=fx.GRANT_UNTIL, valid_until=fx.GRANT_FROM)
+    result = validate(graph, "authority-grant")
+    assert not result.conforms
+    assert any("expire before it begins" in m for m in result.messages())

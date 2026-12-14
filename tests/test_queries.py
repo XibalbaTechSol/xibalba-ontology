@@ -90,8 +90,125 @@ def test_fleet_parity_reports_divergent_agent():
 def test_every_shipped_query_parses():
     from rdflib.plugins.sparql import prepareQuery
 
-    for name in ("agent-registered", "agent-owns-namespace", "receipt-anchored", "fleet-parity"):
+    for name in (
+        "agent-registered",
+        "agent-owns-namespace",
+        "action-authorized",
+        "zone-permits-action",
+        "receipt-anchored",
+        "fleet-parity",
+    ):
         prepareQuery(load_query(name))
+
+
+def _authorized_graph(*, granted=XB.Execute, proposed=XB.Execute, **grant_kwargs):
+    from xibalba_ontology.namespaces import XBI
+
+    graph = fx.new_graph()
+    agent_node = fx.add_agent(graph)
+    fx.add_membership(graph, agent_node=agent_node)
+    fx.add_authority(graph, agent_node=agent_node, action_class=granted, **grant_kwargs)
+    proposal_graph, proposal = fx.proposal_graph(action_class=proposed, agent_node=agent_node)
+    for triple in proposal_graph:
+        graph.add(triple)
+    return graph, proposal, agent_node
+
+
+def test_action_authorized_true_for_covering_grant():
+    from xibalba_ontology import ask
+
+    graph, proposal, _ = _authorized_graph()
+    assert ask(graph, "action-authorized", now=fx.NOW, proposal=proposal)
+
+
+def test_action_authorized_false_when_grant_rank_too_low():
+    from xibalba_ontology import ask
+
+    graph, proposal, _ = _authorized_graph(granted=XB.Draft, proposed=XB.Execute)
+    assert not ask(graph, "action-authorized", now=fx.NOW, proposal=proposal)
+
+
+def test_action_authorized_false_when_expired():
+    from xibalba_ontology import ask
+
+    graph, proposal, _ = _authorized_graph(valid_until=fx.GRANT_FROM)
+    assert not ask(graph, "action-authorized", now=fx.NOW, proposal=proposal)
+
+
+def test_action_authorized_false_when_revoked():
+    from xibalba_ontology import ask
+
+    graph, proposal, _ = _authorized_graph(revoked_at=fx.NOW)
+    assert not ask(graph, "action-authorized", now=fx.NOW, proposal=proposal)
+
+
+def test_action_authorized_true_when_revocation_is_future():
+    from xibalba_ontology import ask
+
+    graph, proposal, _ = _authorized_graph(revoked_at=fx.GRANT_UNTIL)
+    assert ask(graph, "action-authorized", now=fx.NOW, proposal=proposal)
+
+
+def test_action_authorized_false_when_not_yet_valid():
+    from xibalba_ontology import ask
+
+    graph, proposal, _ = _authorized_graph(valid_from=fx.GRANT_UNTIL)
+    assert not ask(graph, "action-authorized", now=fx.NOW, proposal=proposal)
+
+
+def test_action_authorized_false_across_tenants():
+    from xibalba_ontology import ask
+    from xibalba_ontology.namespaces import XBI
+
+    graph, proposal, _ = _authorized_graph(tenant_node=XBI["tenant/other-org"])
+    assert not ask(graph, "action-authorized", now=fx.NOW, proposal=proposal)
+
+
+def test_action_authorized_escalate_exempt_from_rank():
+    from xibalba_ontology import ask
+
+    graph, proposal, _ = _authorized_graph(granted=XB.Read, proposed=XB.Escalate)
+    assert ask(graph, "action-authorized", now=fx.NOW, proposal=proposal)
+
+
+def _zoned_graph(*, zone, proposed):
+    graph = fx.new_graph()
+    agent_node = fx.add_agent(graph)
+    fx.add_control_zone(graph, agent_node=agent_node, zone=zone)
+    proposal_graph, proposal = fx.proposal_graph(action_class=proposed, agent_node=agent_node)
+    for triple in proposal_graph:
+        graph.add(triple)
+    return graph, proposal
+
+
+def test_zone_permits_action_by_ceiling():
+    from xibalba_ontology import ask
+
+    graph, proposal = _zoned_graph(zone=XB.GreenZone, proposed=XB.Execute)
+    assert ask(graph, "zone-permits-action", proposal=proposal)
+
+    graph, proposal = _zoned_graph(zone=XB.YellowZone, proposed=XB.Execute)
+    assert not ask(graph, "zone-permits-action", proposal=proposal)
+
+    graph, proposal = _zoned_graph(zone=XB.YellowZone, proposed=XB.Draft)
+    assert ask(graph, "zone-permits-action", proposal=proposal)
+
+    graph, proposal = _zoned_graph(zone=XB.RedZone, proposed=XB.Read)
+    assert ask(graph, "zone-permits-action", proposal=proposal)
+
+
+def test_zone_permits_escalate_in_red_zone():
+    from xibalba_ontology import ask
+
+    graph, proposal = _zoned_graph(zone=XB.RedZone, proposed=XB.Escalate)
+    assert ask(graph, "zone-permits-action", proposal=proposal)
+
+
+def test_zone_permits_action_false_without_zone():
+    from xibalba_ontology import ask
+
+    graph, proposal = fx.proposal_graph()
+    assert not ask(graph, "zone-permits-action", proposal=proposal)
 
 
 def test_context_document_is_json():

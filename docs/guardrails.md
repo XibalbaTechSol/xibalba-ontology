@@ -98,3 +98,34 @@ subclasses rather than replacements:
 Gates run cheapest-first: syntax, then shape, then truth, then policy. A
 malformed DID should never reach a SPARQL endpoint, and a graph query should
 never be the first line of defense against a string of the wrong length.
+
+## The action gate (authority + proposal)
+
+Implemented in v0.2.0 as two shapes, two ASK preconditions, and one `guard()`
+orchestrator (`xibalba_ontology/gate.py`):
+
+| Artifact | Layer | Rule |
+|---|---|---|
+| `shapes/action-proposal.shacl.ttl` | shape (closed) | one proposer, one action class, one target, one intent hash, timestamped; escalate ⇒ `requiresHumanApproval true` |
+| `shapes/authority-grant.shacl.ttl` | shape | expiry mandatory, one tenant, cannot expire before it begins |
+| `queries/action-authorized.rq` | truth | unrevoked, in-window grant in the agent's tenant covering the class rank |
+| `queries/zone-permits-action.rq` | truth | oracle control zone ceiling `(green=execute, yellow=draft, red=read)` covers the rank |
+
+Semantics that are easy to get wrong, stated once here:
+
+- **Escalate bypasses both rank tests, nowhere else.** It still needs a grant
+  in-tenant for `action-authorized` and a zone triple for
+  `zone-permits-action`, and the shape still requires the human-approval flag.
+  A red agent with no zone at all still fails closed.
+- **`now` is a parameter, not the wall clock.** Replaying a recorded proposal
+  must reproduce the gate's original answer, so `action-authorized` takes an
+  explicit `$now`. A missing `now` is reported `unavailable` and denies.
+- **Preconditions query ontology ∪ data.** `xb:actionRank` and
+  `xb:zoneCeiling` are TBox facts; `check()`/`guard()` merge `load_graph()`
+  in so a consumer that forgets gets the same answer, not a silent false.
+- **Revocation is a timestamp.** A revoked grant remains in the graph;
+  deleting it would delete the evidence it once authorized an action.
+- **The policy stage is not duplicated.** `guard()` covers shape + truth.
+  ODRL/pack policy continues to be decided by the signed BCC pack in
+  `bcc_middleware`; two implementations of one rule is the drift this
+  package exists to remove.
