@@ -59,6 +59,7 @@ jobs:
           missing = [r for r in required if not any(n.endswith(r) for n in names)]
           assert not missing, f"wheel is missing data files: {missing}"
           shapes = [n for n in names if n.endswith(".shacl.ttl")]
-          assert len(shapes) == 7, f"expected 7 shapes, got {len(shapes)}"
+          from xibalba_ontology import SHAPE_NAMES
+          assert len(shapes) == len(SHAPE_NAMES), f"expected {len(SHAPE_NAMES)} shapes, got {len(shapes)}"
           print(f"wheel ok: {len(names)} entries, {len(shapes)} shapes")
           PY

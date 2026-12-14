@@ -24,7 +24,7 @@
     dcterms:title "Integrity Protocol Core Ontology" ;
     dcterms:description "Canonical vocabulary for Integrity Protocol agent surfaces. Probabilistic reasoning inside, deterministic constraints outside." ;
     dcterms:created "2026-12-14"^^xsd:date ;
-    owl:versionInfo "0.1.0" ;
+    owl:versionInfo "0.2.0" ;
     owl:imports <https://ontology.xibalba.solutions/imports> ;
     rdfs:seeAlso <https://github.com/XibalbaTechSol/integrity-core> ;
     rdfs:seeAlso <https://github.com/XibalbaTechSol/xibalba-ontology> .
@@ -104,13 +104,13 @@ xb:Span a owl:Class ;
     rdfs:comment "One signed runtime execution span emitted by an agent, bound to its cryptographic identity. Validated with a closed shape so unknown predicates cannot leak between services." .
 
 xb:signature a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:Span xb:Receipt ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:Span xb:Receipt xb:ActionProposal ) ] ;
     rdfs:range xsd:string ;
     rdfs:label "signature" ;
     rdfs:comment "Base64-encoded Ed25519 (or hybrid) signature over the canonical payload." .
 
 xb:intentHash a owl:DatatypeProperty ;
-    rdfs:domain xb:Span ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:Span xb:ActionProposal ) ] ;
     rdfs:range xsd:string ;
     rdfs:label "intent hash" ;
     rdfs:comment "sha256 hex digest of the RFC 8785 canonical JSON intent vector evaluated by BCC before execution." .
@@ -164,7 +164,7 @@ xb:PolicyPack a owl:Class ;
     rdfs:comment "A Bounded Context Constraint pack evaluated deterministically before external effects. Correspondence: integrity-core packs/base, packs/bcc, packs/hipaa." .
 
 xb:governedBy a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:Span xb:Encounter ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:Span xb:Encounter xb:ActionProposal ) ] ;
     rdfs:range xb:PolicyPack ;
     rdfs:label "governed by" ;
     owl:inverseOf xb:governs .
@@ -350,3 +350,141 @@ xb:consentBasis a owl:ObjectProperty ;
     rdfs:domain xb:Encounter ;
     rdfs:range xb:Consent ;
     rdfs:label "consent basis" .
+
+# ---------------------------------------------------------------------------
+# Authority and the pre-execution action gate
+#
+# Primitive #3 of the specification: "may it act, and for whom". The gate is
+# deterministic and runs before any side effect -- a proposal is a claim, a
+# grant is a permission, and a control zone is a ceiling. None of the three is
+# an agent's own assertion of what it may do; that is the whole point.
+# ---------------------------------------------------------------------------
+
+xb:ActionProposal a owl:Class ;
+    rdfs:subClassOf prov:Plan ;
+    rdfs:label "Action proposal" ;
+    rdfs:comment "A tool call the agent wants to make, projected into the graph BEFORE execution. This is the PreToolUse payload: one agent, one action class, one target, one intent hash. Proposing is not acting." ;
+    vs:term_status "testing" .
+
+xb:proposedBy a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ActionProposal ;
+    rdfs:range xb:Agent ;
+    rdfs:label "proposed by" ;
+    rdfs:comment "Exactly one agent per proposal. An unattributed proposal cannot be authorized, only denied." .
+
+xb:proposalActionClass a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ActionProposal ;
+    rdfs:range xb:ActionClass ;
+    rdfs:label "proposal action class" .
+
+xb:targetEntity a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ActionProposal ;
+    rdfs:range owl:Thing ;
+    rdfs:label "target entity" ;
+    rdfs:comment "The single object the action would mutate or read (an order, a patient, a namespace). Cardinality is one so a proposal cannot widen its blast radius by listing several." .
+
+xb:requiresHumanApproval a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ActionProposal ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "requires human approval" ;
+    rdfs:comment "Mandatory true on xb:Escalate proposals: asking a person is the one action class that must never be silenced." .
+
+xb:ActionClass a owl:Class ;
+    rdfs:label "Action class" ;
+    rdfs:comment "Ordered consequence classes, aligned with bcc_middleware's AIS zone table: read < draft < execute < escalate. Ordering lives in xb:actionRank so a query compares ranks instead of enumerating pairs." .
+
+xb:actionRank a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ActionClass ;
+    rdfs:range xsd:nonNegativeInteger ;
+    rdfs:label "action rank" .
+
+xb:Read a owl:NamedIndividual, xb:ActionClass ;
+    rdfs:label "read" ;
+    xb:actionRank "0"^^xsd:nonNegativeInteger .
+
+xb:Draft a owl:NamedIndividual, xb:ActionClass ;
+    rdfs:label "draft" ;
+    rdfs:comment "Produces a proposal or artifact but changes no committed state." ;
+    xb:actionRank "1"^^xsd:nonNegativeInteger .
+
+xb:Execute a owl:NamedIndividual, xb:ActionClass ;
+    rdfs:label "execute" ;
+    rdfs:comment "The default for anything not explicitly reviewed as a lower class, matching the middleware's fail-toward-restriction default." ;
+    xb:actionRank "2"^^xsd:nonNegativeInteger .
+
+xb:Escalate a owl:NamedIndividual, xb:ActionClass ;
+    rdfs:label "escalate" ;
+    rdfs:comment "Hands the decision to a human. Permitted in every control zone: a demoted agent must still be able to ask a person." ;
+    xb:actionRank "3"^^xsd:nonNegativeInteger .
+
+xb:ControlZone a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Control zone" ;
+    rdfs:comment "The oracle-computed green / yellow / red zone derived from AIS. The zone caps the action class an agent may take unsupervised; it is never self-reported by the agent." .
+
+xb:hasControlZone a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Agent ;
+    rdfs:range xb:ControlZone ;
+    rdfs:label "has control zone" .
+
+xb:zoneCeiling a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ControlZone ;
+    rdfs:range xb:ActionClass ;
+    rdfs:label "zone ceiling" ;
+    rdfs:comment "The highest action rank the zone allows without interruption. Escalate is exempt by query, not by ceiling." .
+
+xb:GreenZone a owl:NamedIndividual, xb:ControlZone ;
+    rdfs:label "green" ;
+    xb:zoneCeiling xb:Execute .
+
+xb:YellowZone a owl:NamedIndividual, xb:ControlZone ;
+    rdfs:label "yellow" ;
+    xb:zoneCeiling xb:Draft .
+
+xb:RedZone a owl:NamedIndividual, xb:ControlZone ;
+    rdfs:label "red" ;
+    xb:zoneCeiling xb:Read .
+
+xb:AuthorityGrant a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Authority grant" ;
+    rdfs:comment "A delegated permission: a principal grants an agent an action class within one tenant, until a stated time. Revocation is a timestamp, never a deletion -- deleting the grant would delete the evidence that it once existed." .
+
+xb:grantedBy a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AuthorityGrant ;
+    rdfs:range [ a owl:Class ; owl:unionOf ( xb:Agent xb:Organization ) ] ;
+    rdfs:label "granted by" ;
+    rdfs:comment "The delegating principal: a person, or the organization that owns the data boundary." .
+
+xb:grantedTo a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AuthorityGrant ;
+    rdfs:range xb:Agent ;
+    rdfs:label "granted to" .
+
+xb:grantsActionClass a owl:ObjectProperty ;
+    rdfs:domain xb:AuthorityGrant ;
+    rdfs:range xb:ActionClass ;
+    rdfs:label "grants action class" ;
+    rdfs:comment "Grants every class at or below this rank. Escalate is granted explicitly, not by rank, because it is the human hand-off." .
+
+xb:grantTenant a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AuthorityGrant ;
+    rdfs:range xb:Tenant ;
+    rdfs:label "grant tenant" ;
+    rdfs:comment "Grants never cross a tenant boundary, whatever their action class." .
+
+xb:validFrom a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AuthorityGrant ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "valid from" .
+
+xb:validUntil a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AuthorityGrant ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "valid until" ;
+    rdfs:comment "Mandatory: a grant with no expiry is a permanent capability, which is never what a delegation meant." .
+
+xb:revokedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AuthorityGrant ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "revoked at" .

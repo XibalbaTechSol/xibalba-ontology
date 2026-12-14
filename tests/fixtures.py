@@ -15,6 +15,8 @@ DID = "did:integrity:" + "a" * 64
 OTHER_DID = "did:integrity:" + "b" * 64
 TENANT = "jacob-v-universe-org"
 NOW = "2026-12-14T04:00:00+00:00"
+GRANT_FROM = "2026-01-01T00:00:00+00:00"
+GRANT_UNTIL = "2027-01-01T00:00:00+00:00"
 SHA256 = "c" * 64
 TX = "0x" + "d" * 64
 
@@ -174,3 +176,84 @@ def clinical_graph(*, with_consent: bool = True, with_pack: bool = True) -> Grap
         graph.add((pack, RDF.type, XB.PolicyPack))
         graph.add((node, XB.governedBy, pack))
     return graph
+
+
+def add_authority(
+    graph: Graph,
+    *,
+    key: str = "g1",
+    agent_node: URIRef,
+    grantor_node: URIRef | None = None,
+    action_class: URIRef = XB.Execute,
+    tenant_node: URIRef | None = None,
+    valid_from: str | None = GRANT_FROM,
+    valid_until: str | None = GRANT_UNTIL,
+    revoked_at: str | None = None,
+) -> URIRef:
+    node = XBI[f"authority-grant/{key}"]
+    graph.add((node, RDF.type, XB.AuthorityGrant))
+    grantor = grantor_node or XBI["agent/owner"]
+    if grantor_node is None:
+        graph.add((grantor, RDF.type, XB.HumanAgent))
+    graph.add((node, XB.grantedBy, grantor))
+    graph.add((node, XB.grantedTo, agent_node))
+    graph.add((node, XB.grantsActionClass, action_class))
+    tnode = tenant_node if tenant_node is not None else tenant()
+    graph.add((tnode, RDF.type, XB.Tenant))
+    graph.add((node, XB.grantTenant, tnode))
+    if valid_from is not None:
+        graph.add((node, XB.validFrom, dt(valid_from)))
+    if valid_until is not None:
+        graph.add((node, XB.validUntil, dt(valid_until)))
+    if revoked_at is not None:
+        graph.add((node, XB.revokedAt, dt(revoked_at)))
+    return node
+
+
+def authority_graph(**kwargs) -> Graph:
+    graph = new_graph()
+    agent_node = add_agent(graph)
+    add_authority(graph, agent_node=agent_node, **kwargs)
+    return graph
+
+
+def add_control_zone(graph: Graph, *, agent_node: URIRef, zone: URIRef = XB.GreenZone) -> URIRef:
+    graph.add((agent_node, XB.hasControlZone, zone))
+    return agent_node
+
+
+def proposal_graph(
+    *,
+    action_class: URIRef = XB.Execute,
+    agent_node: URIRef | None = None,
+    target: URIRef | None = None,
+    intent_hash: str | None = SHA256,
+    signature: str | None = "c2lnbmF0dXJl" * 4,
+    requires_human_approval: bool | None = None,
+    extra_predicate: bool = False,
+    extra_target: bool = False,
+) -> tuple[Graph, URIRef]:
+    graph = new_graph()
+    proposer = agent_node if agent_node is not None else add_agent(graph)
+    node = XBI["proposal/p1"]
+    graph.add((node, RDF.type, XB.ActionProposal))
+    graph.add((node, XB.proposedBy, proposer))
+    graph.add((node, XB.proposalActionClass, action_class))
+    graph.add((node, XB.targetEntity, target or XBI["order/42"]))
+    if extra_target:
+        graph.add((node, XB.targetEntity, XBI["order/43"]))
+    if intent_hash is not None:
+        graph.add((node, XB.intentHash, Literal(intent_hash)))
+    if signature is not None:
+        graph.add((node, XB.signature, Literal(signature)))
+    graph.add((node, PROV.generatedAtTime, dt()))
+    if requires_human_approval is None:
+        requires_human_approval = True if action_class == XB.Escalate else None
+    if requires_human_approval is not None:
+        graph.add(
+            (node, XB.requiresHumanApproval, Literal(requires_human_approval, datatype=XSD.boolean))
+        )
+    if extra_predicate:
+        graph.add((node, XB.merkleLeafIndex, Literal(0, datatype=XSD.nonNegativeInteger)))
+    return graph, node
+

@@ -50,10 +50,13 @@ def _get(payload: Any, *names: str, default: Any = None) -> Any:
 
 
 def _dt(value: Any) -> Literal | None:
-    """Coerce an ISO string / datetime into an xsd:dateTime literal."""
+    """Coerce an ISO string / datetime / epoch into an xsd:dateTime literal."""
     if value is None:
         return None
-    if isinstance(value, datetime):
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        seconds = float(value) / 1000.0 if float(value) > 1e11 else float(value)
+        parsed = datetime.fromtimestamp(seconds, tz=timezone.utc)
+    elif isinstance(value, datetime):
         parsed = value
     else:
         text = str(value).strip().replace("Z", "+00:00")
@@ -260,6 +263,214 @@ def contact_to_graph(payload: Any, *, received_at: Any = None) -> Graph:
     return graph
 
 
+_ACTION_CLASSES: dict[str, URIRef] = {
+    "read": XB.Read,
+    "draft": XB.Draft,
+    "execute": XB.Execute,
+    "escalate": XB.Escalate,
+}
+
+
+def _action_class_uri(value: Any) -> URIRef:
+    """Map a string / URIRef action class onto its xb: individual.
+
+    An unknown class raises rather than defaulting: silently treating an
+    unreviewed label as a lower class is how a write becomes a "read".
+    Defaulting goes the other way in the middleware (unknown -> execute);
+    raising here forces the caller to fix the label before projection.
+    """
+    if isinstance(value, URIRef):
+        return value
+    text = str(value).strip()
+    tail = text.rsplit("#", 1)[-1].rsplit(":", 1)[-1].strip()
+    key = tail.lower().replace("_", "").replace("-", "")
+    for suffix, node in _ACTION_CLASSES.items():
+        if key == suffix:
+            return node
+    raise ValueError(
+        f"unknown action class {value!r}; expected one of: {', '.join(sorted(_ACTION_CLASSES))}"
+    )
+
+
+def _entity_uri(value: Any, *, kind: str) -> URIRef:
+    if isinstance(value, URIRef):
+        return value
+    text = str(value).strip()
+    if text.startswith(("http://", "https://", "did:")):
+        return URIRef(text)
+    return XBI[f"{kind}/{text.replace(' ', '-').lower()}"]
+
+
+def _principal_node(graph: Graph, value: Any, *, tenant: Any = None) -> URIRef:
+    """Resolve a principal (agent mapping, DID, IRI, or name) to a node."""
+    if isinstance(value, URIRef):
+        return value
+    if isinstance(value, Mapping) or hasattr(value, "model_dump") or hasattr(value, "dict"):
+        return _add_agent(graph, value, tenant)
+    text = str(value).strip()
+    if text.startswith(("http://", "https://")):
+        return URIRef(text)
+    if text.startswith("did:"):
+        node = URIRef(text)
+        graph.add((node, RDF.type, XB.Agent))
+        graph.add((node, XB.did, Literal(text, datatype=XSD.string)))
+        if tenant is not None:
+            graph.add((node, XB.withinTenant, tenant_uri(tenant)))
+        return node
+    node = XBI[f"agent/{text.replace(' ', '-').lower()}"]
+    graph.add((node, RDF.type, XB.Agent))
+    graph.add((node, XB.displayName, Literal(text)))
+    if tenant is not None:
+        graph.add((node, XB.withinTenant, tenant_uri(tenant)))
+    return node
+
+
+def _agent_payload_for(payload: Any, explicit: Any = None) -> Any:
+    if explicit is not None:
+        return explicit
+    nested = _get(payload, "agent", "proposed_by_agent", "proposer")
+    if nested is not None:
+        return nested
+    return payload
+
+
+def proposal_uri(proposal: Any) -> URIRef:
+    """Stable IRI for a proposal: explicit URI, else ``proposal/<id>``."""
+    uri = _get(proposal, "proposal_uri", "uri", "url")
+    if uri:
+        return _entity_uri(uri, kind="proposal")
+    pid = _get(proposal, "proposal_id", "proposalId", "id")
+    if pid:
+        return _entity_uri(pid, kind="proposal")
+    return XBI[f"proposal/{id(proposal)}"]
+
+
+def authority_uri(grant: Any) -> URIRef:
+    """Stable IRI for an authority grant: explicit URI, else ``authority-grant/<id>``."""
+    uri = _get(grant, "grant_uri", "authority_uri", "uri", "url")
+    if uri:
+        return _entity_uri(uri, kind="authority-grant")
+    gid = _get(grant, "grant_id", "authority_grant_id", "id")
+    if gid:
+        return _entity_uri(gid, kind="authority-grant")
+    return XBI[f"authority-grant/{id(grant)}"]
+
+
+def proposal_to_graph(proposal: Any, *, agent: Any = None, tenant: Any = None) -> Graph:
+    """Project a pre-execution action proposal (PreToolUse payload) into triples.
+
+    The proposal is a claim, not an authorization: this adapter only puts the
+    claim in the graph so the shape gate and the ASK preconditions can judge
+    it. ``agent`` overrides the proposing agent when the payload carries one
+    nested or alongside a bare DID.
+    """
+    graph = Graph()
+    bind_all(graph)
+
+    node = proposal_uri(proposal)
+    graph.add((node, RDF.type, XB.ActionProposal))
+
+    agent_value = _agent_payload_for(proposal, agent)
+    agent_node = _principal_node(graph, agent_value, tenant=tenant)
+    graph.add((node, XB.proposedBy, agent_node))
+
+    raw_class = _get(
+        proposal,
+        "action_class", "proposal_action_class", "actionClass", "class",
+    )
+    if raw_class is not None:
+        graph.add((node, XB.proposalActionClass, _action_class_uri(raw_class)))
+
+    target = _get(proposal, "target", "target_entity", "targetEntity", "target_uri")
+    if target is not None:
+        graph.add((node, XB.targetEntity, _entity_uri(target, kind="target")))
+
+    intent_hash = _get(proposal, "intent_hash", "intentHash", "intended_state_hash")
+    if intent_hash:
+        graph.add((node, XB.intentHash, Literal(str(intent_hash))))
+
+    signature = _get(proposal, "signature")
+    if signature:
+        graph.add((node, XB.signature, Literal(str(signature))))
+
+    stamp = _dt(
+        _get(proposal, "generated_at", "generatedAt", "proposed_at", "created_at", "timestamp")
+        or datetime.now(timezone.utc)
+    )
+    if stamp is not None:
+        graph.add((node, PROV.generatedAtTime, stamp))
+
+    flag = _get(proposal, "requires_human_approval", "requiresHumanApproval")
+    if flag is None and raw_class is not None:
+        try:
+            flag = _action_class_uri(raw_class) == XB.Escalate
+        except ValueError:
+            flag = None
+    if flag is not None:
+        truthy = flag if isinstance(flag, bool) else str(flag).strip().lower() in {"true", "1", "yes"}
+        graph.add((node, XB.requiresHumanApproval, Literal(truthy, datatype=XSD.boolean)))
+
+    pack = _get(proposal, "policy_pack", "policyPack", "pack")
+    if pack:
+        pack_node = URIRef(str(pack)) if str(pack).startswith("http") else XBI[f"pack/{pack}"]
+        graph.add((pack_node, RDF.type, XB.PolicyPack))
+        graph.add((node, XB.governedBy, pack_node))
+
+    return graph
+
+
+def authority_to_graph(grant: Any, *, tenant: Any = None) -> Graph:
+    """Project a delegated-authority grant into triples.
+
+    ``grants_action_class`` accepts one value or an iterable. Revocation is
+    projected as ``xb:revokedAt`` -- a timestamp, never an omission -- so a
+    revoked grant stays in the graph as evidence it once existed.
+    """
+    graph = Graph()
+    bind_all(graph)
+
+    node = authority_uri(grant)
+    graph.add((node, RDF.type, XB.AuthorityGrant))
+
+    tenant_ref = tenant or _get(grant, "grant_tenant", "tenant_id", "tenantId", "tenant", "scope_tenant")
+    tenant_node = tenant_uri(tenant_ref) if tenant_ref else None
+    if tenant_node is not None:
+        graph.add((tenant_node, RDF.type, XB.Tenant))
+        graph.add((node, XB.grantTenant, tenant_node))
+
+    granter = _get(grant, "granted_by", "grantedBy", "grantor", "principal", "issuer")
+    if granter is not None:
+        graph.add((node, XB.grantedBy, _principal_node(graph, granter, tenant=tenant_ref)))
+
+    grantee = _get(grant, "granted_to", "grantedTo", "grantee", "agent", "agent_did")
+    if grantee is not None:
+        graph.add((node, XB.grantedTo, _principal_node(graph, grantee, tenant=tenant_ref)))
+
+    classes = _get(
+        grant,
+        "grants_action_class", "granted_action_class", "granted_action_classes",
+        "action_class", "action_classes", "classes", "permissions",
+    )
+    if classes is not None:
+        values = classes if isinstance(classes, (list, tuple, set)) else [classes]
+        for value in values:
+            graph.add((node, XB.grantsActionClass, _action_class_uri(value)))
+
+    start = _dt(_get(grant, "valid_from", "validFrom", "starts_at", "not_before"))
+    if start is not None:
+        graph.add((node, XB.validFrom, start))
+
+    until = _dt(_get(grant, "valid_until", "validUntil", "expires_at", "expiry", "not_after"))
+    if until is not None:
+        graph.add((node, XB.validUntil, until))
+
+    revoked = _dt(_get(grant, "revoked_at", "revokedAt", "revoked"))
+    if revoked is not None:
+        graph.add((node, XB.revokedAt, revoked))
+
+    return graph
+
+
 def parse_jsonld(document: str, **kwargs) -> Graph:
     """Parse a JSON-LD payload (e.g. an ``application/ld+json`` response)."""
     graph = Graph()
@@ -276,9 +487,13 @@ def to_jsonld(graph: Graph, *, indent: int | None = 2) -> str:
 __all__ = [
     "agent_to_graph",
     "agent_uri",
+    "authority_to_graph",
+    "authority_uri",
     "contact_to_graph",
     "membership_to_graph",
     "parse_jsonld",
+    "proposal_to_graph",
+    "proposal_uri",
     "receipt_to_graph",
     "span_to_graph",
     "tenant_uri",

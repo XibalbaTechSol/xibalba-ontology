@@ -2,14 +2,31 @@
 
 Probabilistic reasoning on the inside, formal constraints on the outside.
 
-    from xibalba_ontology import load_graph, load_shape, validate
-    from xibalba_ontology.adapters import agent_to_graph
+    from xibalba_ontology import guard
+    from xibalba_ontology.adapters import proposal_to_graph, proposal_uri
 
-    data = agent_to_graph({"did": "...", "display_name": "hermes",
-                           "tenant_id": "jacob-v-universe-org"})
-    validate(data, "agent-registration", raise_on_fail=True)
+    payload = {
+        "proposal_id": "p1",
+        "agent_did": "did:integrity:...",
+        "tenant_id": "jacob-v-universe-org",
+        "action_class": "execute",
+        "target": "https://ontology.xibalba.solutions/instances#order/42",
+        "intent_hash": "c" * 64,
+    }
+    graph = proposal_to_graph(payload)
+
+    decision = guard(
+        graph,
+        shape="action-proposal",
+        preconditions=["action-authorized", "zone-permits-action"],
+        bindings={"proposal": proposal_uri(payload)},
+        now="2026-12-14T04:00:00Z",
+    )
+    if not decision.allowed:
+        return JSONResponse(decision.to_dict(), status_code=422)
 """
 
+from .gate import Decision, guard
 from .graph import (
     jsonld_context,
     load_graph,
@@ -27,27 +44,47 @@ from .namespaces import (
     XB,
     XBI,
 )
+from .preconditions import (
+    PRECONDITIONS,
+    TIME_SENSITIVE,
+    Precondition,
+    PreconditionUnavailable,
+    UnknownPrecondition,
+    ask,
+    check,
+    require,
+)
 from .shapes import GuardrailViolation, ValidationResult, Violation, validate
 
 __version__ = ONTOLOGY_VERSION
 
 __all__ = [
     "DID_PATTERN",
+    "Decision",
     "GuardrailViolation",
     "ONTOLOGY_IRI",
     "ONTOLOGY_VERSION",
     "PREFIXES",
+    "PRECONDITIONS",
+    "Precondition",
+    "PreconditionUnavailable",
     "SHAPE_NAMES",
+    "TIME_SENSITIVE",
+    "UnknownPrecondition",
     "ValidationResult",
     "Violation",
     "XB",
     "XBI",
     "__version__",
+    "ask",
+    "check",
+    "guard",
     "jsonld_context",
     "load_graph",
     "load_query",
     "load_shape",
     "load_shapes",
     "ontology_version",
+    "require",
     "validate",
 ]
