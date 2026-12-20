@@ -22,7 +22,7 @@ lists could not agree.
 ## Install
 
 ```bash
-pip install "xibalba-ontology[shacl] @ git+https://github.com/XibalbaTechSol/xibalba-ontology@v0.2.0"
+pip install "xibalba-ontology[shacl] @ git+https://github.com/XibalbaTechSol/xibalba-ontology@v0.3.0"
 ```
 
 Extras: `shacl` (validation), `store` (pyoxigraph), `adapters` (pydantic),
@@ -122,6 +122,18 @@ xibalba_ontology/
 | `xb:ActionProposal` | `prov:Plan` | PreToolUse claim: one agent, one class, one target |
 | `xb:AuthorityGrant` | `prov:Entity` | delegated permission, tenant-scoped, expiry mandatory |
 | `xb:ControlZone` | `prov:Entity` | oracle green/yellow/red ceiling over action classes |
+| `xb:Host` | `prov:Entity` | an endpoint machine agents run on (workstation, kiosk, cloud node) |
+| `xb:DedicatedLocal` / `xb:SharedCloud` | `xb:DeploymentScope` | one instance per endpoint vs one fleet-wide instance (`shield.cloud`) |
+
+Placement is first-class because Shield is a device security platform: a
+local enforcer is minted on its endpoint (`xb:runsOn` the host, `xb:DedicatedLocal`,
+one `xb:FleetMembership`), while `shield.cloud` is `xb:SharedCloud` — one agent
+holding a membership in every tenant it serves. "Agents associated with my
+account" is therefore the `account-fleet.rq` query bound to the signed-in
+account's tenant: the shared cloud appears in each served tenant's fleet, a
+dedicated local appears only under its own endpoint's tenant, and an agent
+with no membership in the tenant never appears. There is no per-UI roster to
+drift — every surface projects the same memberships.
 
 Identity is a **functional** property: an agent has exactly one
 `xb:did`, matching `^did:integrity:[0-9a-f]{64}$`. That single constraint is what
@@ -143,6 +155,9 @@ Chain"), and why enforceable rules are SHACL-SPARQL rather than SWRL.
 
 ## Status
 
+- `v0.3.0` — account fleet projection: `xb:Host`, `xb:runsOn`,
+  `xb:deploymentScope` (`DedicatedLocal`/`SharedCloud`), and the
+  `account-fleet.rq` SELECT that binds a tenant to exactly its member agents.
 - `v0.2.0` — authority/action gate: `xb:ActionProposal`, `xb:AuthorityGrant`,
   `xb:ControlZone` with action ranks; nine shapes; `action-authorized` and
   `zone-permits-action` ASK preconditions behind `guard()` (shape → truth,

@@ -97,6 +97,7 @@ def test_every_shipped_query_parses():
         "zone-permits-action",
         "receipt-anchored",
         "fleet-parity",
+        "account-fleet",
     ):
         prepareQuery(load_query(name))
 

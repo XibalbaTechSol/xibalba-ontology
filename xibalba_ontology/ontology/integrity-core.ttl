@@ -24,7 +24,7 @@
     dcterms:title "Integrity Protocol Core Ontology" ;
     dcterms:description "Canonical vocabulary for Integrity Protocol agent surfaces. Probabilistic reasoning inside, deterministic constraints outside." ;
     dcterms:created "2026-12-14"^^xsd:date ;
-    owl:versionInfo "0.2.0" ;
+    owl:versionInfo "0.3.0" ;
     owl:imports <https://ontology.xibalba.solutions/imports> ;
     rdfs:seeAlso <https://github.com/XibalbaTechSol/integrity-core> ;
     rdfs:seeAlso <https://github.com/XibalbaTechSol/xibalba-ontology> .
@@ -249,6 +249,53 @@ xb:observedOn a owl:DatatypeProperty ;
     rdfs:range xsd:string ;
     rdfs:label "observed on surface" ;
     rdfs:comment "Which surface reported this membership (shield, cortex, console, oracle). Used by fleet-parity.rq to prove the projection is identical everywhere." .
+
+# ---------------------------------------------------------------------------
+# Placement & deployment scope (account fleet projection)
+#
+# "Agents associated with my account" is a query, not a UI list: the agents
+# holding a FleetMembership in the signed-in account's tenant. Placement says
+# WHICH endpoint each agent runs on -- Shield is a device security platform,
+# so a local enforcer is minted on, and bound to, one endpoint device, while
+# the cloud adjudicator is one shared agent serving every enrolled endpoint.
+# xb:Device above is the telemetry shipper software; xb:Host is the machine
+# itself. Conflating them is how a PC's enforcer key ended up inheritable by
+# another endpoint's agent.
+# ---------------------------------------------------------------------------
+
+xb:Host a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Host" ;
+    rdfs:comment "An endpoint machine (workstation, kiosk, a clinician's device, the cloud node) that software agents run on. A host is not an agent and carries no DID of its own." .
+
+xb:runsOn a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:SoftwareAgent ;
+    rdfs:range xb:Host ;
+    rdfs:label "runs on" ;
+    rdfs:comment "The single host this agent instance runs on. A dedicated per-device enforcer runs on exactly one endpoint host; its keypair is generated there and never copied to another host." .
+
+xb:hostName a owl:DatatypeProperty ;
+    rdfs:domain xb:Host ;
+    rdfs:range xsd:string ;
+    rdfs:label "host name" ;
+    rdfs:comment "Operator-facing label for a host (e.g. xibalba-workstation, nurse-rachel-endpoint). Display only; identity comes from the membership and binding, never from this label." .
+
+xb:DeploymentScope a owl:Class ;
+    rdfs:label "Deployment scope" ;
+    rdfs:comment "Whether an agent instance is dedicated to one endpoint/tenant or shared across tenants. Derived display facts (one membership in many tenants) must agree with this declared scope." .
+
+xb:deploymentScope a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Agent ;
+    rdfs:range xb:DeploymentScope ;
+    rdfs:label "deployment scope" .
+
+xb:DedicatedLocal a owl:NamedIndividual, xb:DeploymentScope ;
+    rdfs:label "dedicated local" ;
+    rdfs:comment "One instance on one endpoint host under one tenant (e.g. shield.local.pc on this workstation, shield.local.rachel on Nurse Rachel's device). In-path enforcement lives here and is never proxied." .
+
+xb:SharedCloud a owl:NamedIndividual, xb:DeploymentScope ;
+    rdfs:label "shared cloud" ;
+    rdfs:comment "One fleet-wide instance serving every enrolled tenant/endpoint (shield.cloud). Sharing the adjudicator does not share enforcement, identity, or evidence: it holds a FleetMembership in each tenant it serves and appears once per tenant fleet." .
 
 # ---------------------------------------------------------------------------
 # Autonomous Integrity Score

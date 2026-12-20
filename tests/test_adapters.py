@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from xibalba_ontology import load_graph, validate
+from xibalba_ontology import load_graph, load_query, validate
 from xibalba_ontology.adapters import (
     agent_to_graph,
     contact_to_graph,
@@ -162,6 +162,86 @@ def test_authority_adapter_conforms():
     )
     result = validate(graph, "authority-grant")
     assert result.conforms, result.messages()
+
+
+def test_membership_emits_runs_on_and_deployment_scope():
+    from rdflib import URIRef
+
+    from xibalba_ontology.namespaces import XB
+
+    graph = membership_to_graph(
+        [
+            {
+                "did": DID,
+                "display_name": "shield.local.pc",
+                "runs_on": "xibalba-workstation",
+                "deployment_scope": "dedicated_local",
+            }
+        ],
+        tenant=TENANT,
+        surface="shield",
+    )
+    agent = URIRef(DID)
+    hosts = list(graph.objects(agent, XB.runsOn))
+    assert len(hosts) == 1
+    assert (hosts[0], XB.hostName, None) in graph
+    assert list(graph.objects(agent, XB.deploymentScope)) == [XB.DedicatedLocal]
+    assert validate(graph, "fleet-projection").conforms
+
+
+def test_unknown_deployment_scope_raises_instead_of_defaulting():
+    import pytest
+
+    with pytest.raises(ValueError, match="unknown deployment scope"):
+        membership_to_graph(
+            [{"did": DID, "deployment_scope": "everywhere-ish"}],
+            tenant=TENANT,
+            surface="shield",
+        )
+
+
+def test_account_fleet_query_scopes_agents_to_one_tenant():
+    from rdflib import Variable
+
+    from xibalba_ontology.adapters import tenant_uri
+    from xibalba_ontology.namespaces import XB
+
+    shared = {"did": DID, "display_name": "shield.cloud", "deployment_scope": "shared_cloud"}
+    local_pc = {
+        "did": OTHER,
+        "display_name": "shield.local.pc",
+        "runs_on": "xibalba-workstation",
+        "deployment_scope": "dedicated_local",
+    }
+    combined = load_graph()
+    for triple in membership_to_graph(
+        [shared, local_pc], tenant=TENANT, surface="shield"
+    ):
+        combined.add(triple)
+    # The same shared cloud agent, enrolled under a second tenant (the
+    # endpoint on another device): one DID, one membership per tenant.
+    for triple in membership_to_graph([shared], tenant="rachel-clinic", surface="shield"):
+        combined.add(triple)
+
+    def fleet(tenant: str):
+        return {
+            str(row.did): row
+            for row in combined.query(
+                load_query("account-fleet"),
+                initBindings={Variable("tenant"): tenant_uri(tenant)},
+            )
+        }
+
+    mine = fleet(TENANT)
+    assert set(mine) == {DID, OTHER}
+    assert str(mine[OTHER].scope).endswith("#DedicatedLocal")
+    assert str(mine[OTHER].hostName) == "xibalba-workstation"
+    assert str(mine[DID].scope).endswith("#SharedCloud")
+    assert str(mine[DID].state).endswith("#Registered")
+
+    hers = fleet("rachel-clinic")
+    # Shared cloud serves her endpoint too; this PC's dedicated local does not.
+    assert set(hers) == {DID}
 
 
 def test_unknown_action_class_raises_instead_of_defaulting():
