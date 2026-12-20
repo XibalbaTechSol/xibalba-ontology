@@ -1,0 +1,32 @@
+# SELECT -- the fleet of one account (tenant).
+#
+# Placeholder: $tenant (IRI, e.g. https://ontology.xibalba.solutions/instances#tenant/<tenant_id>)
+#
+# "Agents associated with my account" = agents holding an xb:FleetMembership
+# in the signed-in account's tenant. A shared agent (xb:SharedCloud, e.g.
+# shield.cloud) holds one membership per tenant it serves, so it correctly
+# appears in every served tenant's fleet; a dedicated local enforcer
+# (xb:DedicatedLocal) appears only under its endpoint's tenant, with its
+# xb:runsOn host. Registration state is returned, never filtered away here:
+# a PendingVerification membership must display as pending, not as active --
+# and an agent with no membership in this tenant does not appear at all,
+# however many other surfaces list it.
+
+PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+
+SELECT ?did ?displayName ?state ?host ?hostName ?scope ?enrolledAt ?lastSeenAt WHERE {
+    ?membership a xb:FleetMembership ;
+                xb:memberAgent ?agent ;
+                xb:memberOf $tenant ;
+                xb:registrationState ?state .
+    ?agent xb:did ?did .
+    OPTIONAL { ?agent xb:displayName ?displayName }
+    OPTIONAL {
+        ?agent xb:runsOn ?host .
+        OPTIONAL { ?host xb:hostName ?hostName }
+    }
+    OPTIONAL { ?agent xb:deploymentScope ?scope }
+    OPTIONAL { ?membership xb:enrolledAt ?enrolledAt }
+    OPTIONAL { ?membership xb:lastSeenAt ?lastSeenAt }
+}
+ORDER BY ASC(?displayName) ASC(?did)

@@ -23,6 +23,9 @@
     "observedOn": "xb:observedOn",
     "memberAgent": { "@id": "xb:memberAgent", "@type": "@id" },
     "memberOf": { "@id": "xb:memberOf", "@type": "@id" },
+    "runsOn": { "@id": "xb:runsOn", "@type": "@id" },
+    "hostName": "xb:hostName",
+    "deploymentScope": { "@id": "xb:deploymentScope", "@type": "@vocab" },
 
     "signature": "xb:signature",
     "intentHash": "xb:intentHash",
@@ -50,6 +53,8 @@
     "Registered": "xb:Registered",
     "PendingVerification": "xb:PendingVerification",
     "Expired": "xb:Expired",
+    "DedicatedLocal": "xb:DedicatedLocal",
+    "SharedCloud": "xb:SharedCloud",
     "Anchored": "xb:Anchored",
     "Pending": "xb:Pending",
     "Failed": "xb:Failed"

@@ -87,6 +87,53 @@ def tenant_uri(tenant: Any) -> URIRef:
     return XBI[f"tenant/{text}"]
 
 
+def _host_node(graph: Graph, host: Any) -> URIRef:
+    """Resolve a host label/IRI to a typed ``xb:Host`` node on the graph."""
+    if isinstance(host, URIRef):
+        graph.add((host, RDF.type, XB.Host))
+        return host
+    text = str(host).strip()
+    if text.startswith(("http://", "https://")):
+        node = URIRef(text)
+        graph.add((node, RDF.type, XB.Host))
+        return node
+    node = XBI[f"host/{text.replace(' ', '-').lower()}"]
+    graph.add((node, RDF.type, XB.Host))
+    graph.add((node, XB.hostName, Literal(text)))
+    return node
+
+
+_DEPLOYMENT_SCOPES: dict[str, URIRef] = {
+    "dedicatedlocal": XB.DedicatedLocal,
+    "dedicated": XB.DedicatedLocal,
+    "local": XB.DedicatedLocal,
+    "sharedcloud": XB.SharedCloud,
+    "shared": XB.SharedCloud,
+    "cloud": XB.SharedCloud,
+}
+
+
+def _deployment_scope_uri(value: Any) -> URIRef:
+    """Map a deployment-scope label onto its ``xb:`` individual.
+
+    Unknown labels raise rather than default: silently treating an unreviewed
+    placement as shared (or dedicated) is how a per-device enforcer ends up
+    displayed -- or worse, enrolled -- as the fleet-wide one.
+    """
+    if isinstance(value, URIRef):
+        return value
+    text = str(value).strip()
+    if text.startswith(("http://", "https://")):
+        return URIRef(text)
+    key = text.rsplit("#", 1)[-1].rsplit(":", 1)[-1].strip().lower()
+    key = key.replace("_", "").replace("-", "").replace(" ", "")
+    if key in _DEPLOYMENT_SCOPES:
+        return _DEPLOYMENT_SCOPES[key]
+    raise ValueError(
+        f"unknown deployment scope {value!r}; expected one of: {', '.join(sorted(_DEPLOYMENT_SCOPES))}"
+    )
+
+
 def _add_agent(graph: Graph, agent: Any, tenant: Any = None) -> URIRef:
     node = agent_uri(agent)
     graph.add((node, RDF.type, XB.Agent))
@@ -102,6 +149,14 @@ def _add_agent(graph: Graph, agent: Any, tenant: Any = None) -> URIRef:
     tenant_ref = tenant or _get(agent, "tenant_id", "tenantId", "tenant")
     if tenant_ref:
         graph.add((node, XB.withinTenant, tenant_uri(tenant_ref)))
+
+    host = _get(agent, "runs_on", "runsOn", "host", "host_name", "hostName", "device_id")
+    if host:
+        graph.add((node, XB.runsOn, _host_node(graph, host)))
+
+    scope = _get(agent, "deployment_scope", "deploymentScope")
+    if scope:
+        graph.add((node, XB.deploymentScope, _deployment_scope_uri(scope)))
 
     return node
 
