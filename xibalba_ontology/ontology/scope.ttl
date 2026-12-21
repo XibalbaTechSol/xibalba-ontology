@@ -253,3 +253,82 @@ xb:inRun a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:domain xb:OtelSpan ;
     rdfs:range xb:AgentRun ;
     rdfs:label "in run" .
+
+# ---------------------------------------------------------------------------
+# ERC-8004 passport binding (v0.7)
+#
+# The on-chain passport is a credential of a subject, never the subject.
+# A token id is unique only within (registry, chain), ownership can transfer,
+# and the same durable agent may hold bindings on several chains. Keying a
+# fleet by token id would reintroduce exactly the drift that xb:Subject exists
+# to remove, so the binding hangs off xb:hasSubject and nothing else.
+# ---------------------------------------------------------------------------
+
+xb:Erc8004Identity a owl:Class ;
+    rdfs:subClassOf xb:Identity ;
+    rdfs:label "ERC-8004 identity binding" ;
+    rdfs:comment "One ERC-8004 passport credential (identity registry token) bound to a durable subject. It is an xb:Identity: it proves a subject, it is not the subject and never an agent." .
+
+xb:Erc8004Identity owl:disjointWith xb:Subject .
+
+xb:erc8004Registry a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Erc8004Identity ;
+    rdfs:range xsd:string ;
+    rdfs:label "ERC-8004 identity registry" ;
+    rdfs:comment "0x-prefixed identity-registry contract address. Chain-scoped: always paired with xb:chainId." .
+
+xb:chainId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Erc8004Identity ;
+    rdfs:range xsd:nonNegativeInteger ;
+    rdfs:label "chain id" ;
+    rdfs:comment "EIP-155 chain id (84532 for Base Sepolia). A token id is only unique within (registry, chain)." .
+
+xb:erc8004TokenId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Erc8004Identity ;
+    rdfs:range xsd:nonNegativeInteger ;
+    rdfs:label "ERC-8004 token id" ;
+    rdfs:comment "The passport token id. A number, never a DID and never a fleet key." .
+
+xb:registrationUri a owl:DatatypeProperty ;
+    rdfs:domain xb:Erc8004Identity ;
+    rdfs:range xsd:string ;
+    rdfs:label "registration URI" .
+
+xb:registrationSha256 a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Erc8004Identity ;
+    rdfs:range xsd:string ;
+    rdfs:label "registration sha256" ;
+    rdfs:comment "Digest of the registration document, so a mutable URI cannot silently change what was verified." .
+
+xb:nftOwner a owl:DatatypeProperty ;
+    rdfs:domain xb:Erc8004Identity ;
+    rdfs:range xsd:string ;
+    rdfs:label "NFT owner" ;
+    rdfs:comment "Owner of the passport token. Ownership can transfer; it is custody of the credential, not the subject's identity." .
+
+xb:agentWallet a owl:DatatypeProperty ;
+    rdfs:domain xb:Erc8004Identity ;
+    rdfs:range xsd:string ;
+    rdfs:label "agent wallet" .
+
+xb:bindingState a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Erc8004Identity ;
+    rdfs:range xb:BindingState ;
+    rdfs:label "binding state" .
+
+xb:BindingState a owl:Class ;
+    rdfs:label "Binding state" .
+
+xb:BindingVerified a owl:NamedIndividual, xb:BindingState ;
+    rdfs:label "verified" .
+
+xb:BindingPending a owl:NamedIndividual, xb:BindingState ;
+    rdfs:label "pending" .
+
+xb:BindingRevoked a owl:NamedIndividual, xb:BindingState ;
+    rdfs:label "revoked" .
+
+xb:verifiedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Erc8004Identity ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "verified at" .

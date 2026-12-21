@@ -99,6 +99,7 @@ def test_every_shipped_query_parses():
         "fleet-parity",
         "account-fleet",
         "operator-fleet",
+        "agent-erc8004",
     ):
         prepareQuery(load_query(name))
 
@@ -146,6 +147,23 @@ def test_operator_fleet_separates_control_from_membership():
 
     account_rows = list(graph.query(load_query("account-fleet"), initBindings={Variable("tenant"): fx.tenant()}))
     assert {str(r.did) for r in account_rows} == {fx.SUBJECT_DID, fx.OTHER_DID}
+
+
+def test_agent_erc8004_returns_credentials_for_subject():
+    graph = fx.new_graph()
+    agent = fx.add_agent(graph)
+    fx.add_erc8004(graph, agent_node=agent)
+
+    rows = list(graph.query(load_query("agent-erc8004"), initBindings={Variable("subject"): agent}))
+    assert len(rows) == 1
+    assert int(rows[0].tokenId) == 10774
+    assert str(rows[0].state).endswith("BindingVerified")
+
+
+def test_agent_erc8004_empty_without_binding():
+    graph = fx.new_graph()
+    agent = fx.add_agent(graph)
+    assert list(graph.query(load_query("agent-erc8004"), initBindings={Variable("subject"): agent})) == []
 
 
 def _authorized_graph(*, granted=XB.Execute, proposed=XB.Execute, **grant_kwargs):

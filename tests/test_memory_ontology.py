@@ -41,7 +41,7 @@ def canonical_otel_graph() -> Graph:
 
 
 def test_version_is_bumped():
-    assert ontology_version() == "0.6.0"
+    assert ontology_version() == "0.7.0"
 
 
 def test_four_memory_types_and_thought_are_records():
