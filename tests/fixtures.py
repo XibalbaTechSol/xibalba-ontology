@@ -227,6 +227,39 @@ def add_control_zone(graph: Graph, *, agent_node: URIRef, zone: URIRef = XB.Gree
     return agent_node
 
 
+def add_erc8004(
+    graph: Graph,
+    *,
+    agent_node: URIRef,
+    key: str = "passport-1",
+    registry: str = "0x72e21e44AdD6d6e7CAa02eaedF078630afC40819",
+    chain_id: int = 84532,
+    token_id: int = 10774,
+    state: URIRef = XB.BindingVerified,
+    verified_at: str | None = NOW,
+    with_token: bool = True,
+    extra_predicate: bool = False,
+) -> URIRef:
+    """Attach one ERC-8004 passport credential to a subject."""
+    from rdflib.namespace import XSD
+
+    node = XBI[f"erc8004/{key}"]
+    graph.add((node, RDF.type, XB.Erc8004Identity))
+    graph.add((node, XB.hasSubject, agent_node))
+    graph.add((node, XB.erc8004Registry, Literal(registry)))
+    graph.add((node, XB.chainId, Literal(chain_id, datatype=XSD.nonNegativeInteger)))
+    if with_token:
+        graph.add((node, XB.erc8004TokenId, Literal(token_id, datatype=XSD.nonNegativeInteger)))
+    graph.add((node, XB.bindingState, state))
+    if verified_at is not None:
+        graph.add((node, XB.verifiedAt, dt(verified_at)))
+    graph.add((node, XB.nftOwner, Literal("0x67bA5D723E1F5517afF7eb980E2f73a9e17aD556")))
+    graph.add((node, XB.registrationSha256, Literal("e" * 64)))
+    if extra_predicate:
+        graph.add((node, XB.merkleLeafIndex, Literal(0, datatype=XSD.nonNegativeInteger)))
+    return node
+
+
 def proposal_graph(
     *,
     action_class: URIRef = XB.Execute,

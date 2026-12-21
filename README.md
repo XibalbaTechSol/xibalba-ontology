@@ -126,6 +126,7 @@ xibalba_ontology/
 | `xb:ControlZone` | `prov:Entity` | oracle green/yellow/red ceiling over action classes |
 | `xb:Host` | `prov:Entity` | an endpoint machine agents run on (workstation, kiosk, cloud node) |
 | `xb:DedicatedLocal` / `xb:SharedCloud` | `xb:DeploymentScope` | one instance per endpoint vs one fleet-wide instance (`shield.cloud`) |
+| `xb:Erc8004Identity` | `xb:Identity` | on-chain passport credential bound to one subject |
 
 Placement is first-class because Shield is a device security platform: a
 local enforcer is minted on its endpoint (`xb:runsOn` the host, `xb:DedicatedLocal`,
@@ -149,6 +150,13 @@ authority relation, `xb:withinTenant` (Agent → Tenant) is where it serves, and
 many tenants while being controlled by exactly one operator, and
 `operator-fleet.rq` vs `account-fleet.rq` keeps those two questions apart.
 
+The ERC-8004 passport is a **credential, not an identity**: `xb:Erc8004Identity`
+is an `xb:Identity` bound to its owner by `xb:hasSubject`, and is unique only as
+`(xb:erc8004Registry, xb:chainId, xb:erc8004TokenId)`. A token can transfer, a
+registry can migrate, and one agent can hold passports on several chains, so
+nothing keys the fleet by token id. `agent-erc8004.rq` lists a subject's
+passports with their binding state.
+
 ## Guardrail mapping
 
 | Layer | Technology | Question |
@@ -165,6 +173,11 @@ Chain"), and why enforceable rules are SHACL-SPARQL rather than SWRL.
 
 ## Status
 
+- `v0.7.0` — ERC-8004 passports as credentials: `xb:Erc8004Identity` under
+  `xb:Identity`, `(registry, chainId, tokenId)` as the composite key,
+  `xb:bindingState` (`Verified`/`Pending`/`Revoked`), owner/wallet/registration
+  digest, the `erc8004-binding` closed shape (a verified binding must state
+  `xb:verifiedAt`) and `agent-erc8004.rq`.
 - `v0.5.0` — control and evidence: dual DID forms (`SubjectId`/`LegacyKeyId`),
   `xb:Operator` + `xb:controls` separated from `xb:withinTenant`,
   `xb:Account`, harness/role classification, `xb:synthetic`, observed

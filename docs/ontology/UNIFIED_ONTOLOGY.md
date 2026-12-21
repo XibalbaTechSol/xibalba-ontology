@@ -1,6 +1,6 @@
 # Unified Agent Memory & Telemetry Ontology
 
-Version: 0.6.0
+Version: 0.7.0
 Namespace: `https://ontology.xibalba.solutions/ns#` (`xb:`)
 Status: canonical. Supersedes the memory and trace vocabulary in v0.3.0, the
 fleet/control axis in §9 (v0.5), and the single-slot identity model with the
@@ -561,3 +561,46 @@ Never use one query to answer another's question.
    never raw memory.
 4. **Joint control?** Recommended yes, with `xb:assertedBy` on every controller
    edge.
+
+## 11. ERC-8004 passports (v0.7)
+
+ERC-8004 is an on-chain agent registry: an identity registry mints a passport
+token and reputation/validation registries attach feedback. It is a credential
+system, not an identity system.
+
+### 11.1 The passport is an Identity
+
+```text
+xb:Subject (durable)
+   ^
+   | xb:hasSubject (functional)
+xb:Erc8004Identity -- an xb:Identity
+   xb:erc8004Registry  "0x..."   \
+   xb:chainId          84532      > composite uniqueness
+   xb:erc8004TokenId   10774     /
+   xb:bindingState     xb:BindingVerified
+   xb:verifiedAt       ...
+   xb:nftOwner / xb:agentWallet / xb:registrationUri / xb:registrationSha256
+```
+
+A subject may hold many passports (one per chain or registry); a passport proves
+exactly one subject. `xb:nftOwner` is custody of the token, not the subject, and
+`xb:Erc8004Identity` is `owl:disjointWith xb:Subject`.
+
+### 11.2 Rules
+
+- Never key a fleet, namespace or grant by token id: the token is transferable.
+- A token id is meaningless without its registry and chain.
+- `xb:registrationSha256` pins what was verified at a mutable URI.
+- Binding state is returned, not filtered: a revoked passport is evidence of a
+  past binding, not a reason to hide the row.
+- Reputation and validation feedback are attestations (`xb:AisScore`,
+  `xb:Receipt`), not identity; they are not folded into the passport node.
+
+### 11.3 TTL delta
+
+- `scope.ttl`: `xb:Erc8004Identity`, ten properties, and the `xb:BindingState`
+  individuals `BindingVerified` / `BindingPending` / `BindingRevoked`.
+- New shape `shapes/erc8004-binding.shacl.ttl`; new query
+  `queries/agent-erc8004.rq`.
+- Version bump to 0.7.0.

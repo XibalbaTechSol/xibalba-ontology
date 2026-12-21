@@ -1,0 +1,99 @@
+@prefix xb:  <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# ---------------------------------------------------------------------------
+# Gate -- ERC-8004 passport.
+#
+# A passport is a credential of exactly one durable subject. It names the
+# registry, chain and token that make it unique, and it states its binding
+# state. It is never an agent: a fleet keyed by a transferable token id would
+# drift on the first ownership transfer or registry migration.
+# ---------------------------------------------------------------------------
+
+xb:Erc8004BindingShape a sh:NodeShape ;
+    sh:targetClass xb:Erc8004Identity ;
+    sh:name "ERC-8004 passport binding" ;
+    sh:description "One subject, one (registry, chain, token), one binding state; a verified binding says when it was verified." ;
+    sh:severity sh:Violation ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+
+    sh:property [
+        sh:path xb:hasSubject ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:Subject ;
+        sh:nodeKind sh:IRI ;
+        sh:message "A passport proves exactly one durable subject." ;
+    ] ;
+    sh:property [
+        sh:path xb:erc8004Registry ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^0x[0-9a-fA-F]{40}$" ;
+        sh:message "The identity registry is one 0x-prefixed contract address." ;
+    ] ;
+    sh:property [
+        sh:path xb:chainId ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:nonNegativeInteger ;
+        sh:message "A token id is only unique within a chain; chain id is mandatory." ;
+    ] ;
+    sh:property [
+        sh:path xb:erc8004TokenId ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:nonNegativeInteger ;
+        sh:message "The passport carries exactly one numeric token id." ;
+    ] ;
+    sh:property [
+        sh:path xb:bindingState ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:BindingState ;
+        sh:message "A passport states whether its binding is verified, pending or revoked." ;
+    ] ;
+    sh:property [
+        sh:path xb:registrationUri ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "At most one registration URI." ;
+    ] ;
+    sh:property [
+        sh:path xb:registrationSha256 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^[0-9a-f]{64}$" ;
+        sh:message "The registration digest is 64 lowercase hex characters." ;
+    ] ;
+    sh:property [
+        sh:path xb:nftOwner ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^0x[0-9a-fA-F]{40}$" ;
+        sh:message "Token owner, when stated, is one 0x-prefixed address." ;
+    ] ;
+    sh:property [
+        sh:path xb:agentWallet ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^0x[0-9a-fA-F]{40}$" ;
+        sh:message "Agent wallet, when stated, is one 0x-prefixed address." ;
+    ] ;
+    sh:property [
+        sh:path xb:verifiedAt ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "Verification time is at most one dateTime." ;
+    ] ;
+
+    sh:sparql [
+        sh:message "A verified passport states when it was verified." ;
+        sh:severity sh:Violation ;
+        sh:select """
+            PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+            SELECT $this ( "missing verifiedAt" AS ?value ) WHERE {
+                $this xb:bindingState xb:BindingVerified .
+                FILTER NOT EXISTS { $this xb:verifiedAt ?at }
+            }
+        """ ;
+    ] .

@@ -30,7 +30,7 @@
 <https://ontology.xibalba.solutions/memory> a owl:Ontology ;
     dcterms:title "Integrity Protocol Memory Ontology" ;
     dcterms:description "Durable agent memory: records, sources, the four MongoDB-aligned memory types, epistemic warrant, lifecycle, containment, and bitemporal validity." ;
-    owl:versionInfo "0.6.0" ;
+    owl:versionInfo "0.7.0" ;
     owl:imports <https://ontology.xibalba.solutions/imports> .
 
 # ---------------------------------------------------------------------------
