@@ -1,9 +1,10 @@
 # Unified Agent Memory & Telemetry Ontology
 
-Version: 0.5.0
+Version: 0.6.0
 Namespace: `https://ontology.xibalba.solutions/ns#` (`xb:`)
-Status: canonical. Supersedes the memory and trace vocabulary in v0.3.0 and
-extends v0.4.0 with the fleet/control axis (§9).
+Status: canonical. Supersedes the memory and trace vocabulary in v0.3.0, the
+fleet/control axis in §9 (v0.5), and the single-slot identity model with the
+subject/identity/principal/instance split in §10 (v0.6).
 
 ## 1. Why this document exists
 
@@ -66,11 +67,21 @@ fact, goal, decision, rule -> unchanged
 ## 3. Class tree
 
 ```text
-xb:Agent
-  xb:HumanAgent
-  xb:SoftwareAgent
-    xb:Device
+xb:Subject                      # durable actor, not derived from a key
+  xb:Agent
+    xb:HumanAgent
+    xb:SoftwareAgent
+      xb:Device
+  xb:Person
+  xb:Organization
+  xb:ServiceAccount
+xb:Identity                     # rotating credential
+xb:Principal                    # authority holder
+xb:AgentInstance                # one running process on one host
 xb:Tenant
+xb:Account                      # a login, not a tenant
+xb:AccountMembership            # role scoped to one tenant
+xb:Workspace                    # narrows a tenant, never widens it
 
 xb:MemoryNamespace
 xb:MemorySource                 # raw document, chunk, turn, span
@@ -146,6 +157,7 @@ private -> namespace -> tenant -> shared -> public
 ```text
 xibalba_ontology/ontology/
   integrity-core.ttl   # header + actors, identity, execution, governance, clinical
+  identity_v06.ttl     # subject/identity/principal/instance, account memberships, workspaces
   memory.ttl           # memory sources/records, four types + thought, five axes, shares
   telemetry.ttl        # session/run/turn/step, OTel span, step kinds, evidence correlation
   imports.ttl          # external vocabularies
@@ -184,9 +196,12 @@ disagreed about exactly that.
 | `xb:SubjectId` | `did:integrity:agent:g6r7tjfcwabqa4wgt6w5gdgxtu` | durable logical agent; not derived from a key; survives rotation |
 | `xb:LegacyKeyId` | `did:integrity:<64 hex>` | v1 key pointer, `sha256(pubkey)`; cannot survive rotation |
 
-`xb:did` stays functional (one DID per agent). `xb:didClass` states which form
-it is, so a legacy identifier is displayed honestly instead of being promoted
+`xb:did` stays functional (one DID per agent). `xb:didClass` states which form it
+is, so a legacy identifier is displayed honestly instead of being promoted
 to a subject. Rejecting one form would reject half the real fleet.
+
+> Superseded in v0.6 by §10: the DID belongs to the active `xb:Identity`, the
+> agent mirrors it with `xb:currentDid`, and `xb:did` is deprecated.
 
 ### Control is not membership
 
@@ -207,6 +222,10 @@ xb:Operator --xb:controls--> xb:Agent --xb:withinTenant--> xb:Tenant
 
 `xb:Account` is the authenticated user identity; `xb:accountOf` links it to
 the tenants it administers. An account is not a tenant.
+
+> Superseded in v0.6 by §10: `xb:controls` and `xb:accountOf` are deprecated.
+> Control is the non-functional `xb:controlledBy`, and an account's tenant roles
+> are `xb:AccountMembership` rows.
 
 ### Classification and honest state
 
@@ -240,3 +259,79 @@ directory is a SHACL violation, not a display preference.
 Entries are deduplicated by DID, never by entry key: the same agent appears
 under `agy` and `xibalba.agy` today, and a roster keyed by name would list it
 twice.
+
+## 10. Subject, identity, principal and instance (v0.6)
+
+Section 9 put five different questions into one graph. v0.6 separates them and
+forbids inferring one from another:
+
+| Question | Class |
+|---|---|
+| who is the durable actor? | `xb:Subject` |
+| what proves it right now? | `xb:Identity` |
+| where does it serve? | `xb:FleetMembership` → `xb:Tenant` |
+| under whose authority? | `xb:Principal` |
+| what is running? | `xb:AgentInstance` |
+
+### Subject and credential
+
+- `xb:Subject` is a durable actor, not derived from key material. `xb:Agent`,
+  `xb:Person`, `xb:Organization` and `xb:ServiceAccount` are subjects.
+- `xb:Identity` is a *credential*: `xb:hasSubject` (functional),
+  `xb:identityDid` (functional), `xb:didClass`, `xb:keyAlgorithm`,
+  `xb:publicKeyFingerprint`, and validity (`xb:validUntil`, `xb:revokedAt`).
+- `xb:activeIdentity` is exactly one per subject, and `xb:currentDid` on the
+  agent mirrors the active credential's DID. Rotation appends an identity and
+  revokes the old one; history is never rewritten.
+- A key DID (`did:integrity:<hex>`) is a credential pointer, never promoted to
+  a subject. `xb:DidClassSubject` / `xb:DidClassKey` alias the old names for one
+  release.
+
+### Principal, control and delegation
+
+- `xb:Principal` is the authority holder: a person, an organization, or a
+  service account.
+- `xb:controlledBy` is deliberately **not functional**: a shared platform agent
+  and an endpoint-owned agent can both be named, and jointly governed agents may
+  name both.
+- `xb:actsFor` is delegation, asserted only with an unexpired
+  `xb:AuthorityGrant` whose tenant matches the membership.
+
+### Instance is not identity
+
+- `xb:AgentInstance` is one running process of a harness on one host:
+  `xb:instanceOf` exactly one durable agent, `xb:runsOn` exactly one host, at
+  most one `xb:deploymentScope`.
+- It is `owl:disjointWith xb:Agent`. Many instances can realize one agent (the
+  same `shield.local` on two machines), and an agent can move hosts without
+  changing identity.
+
+### Account and workspace
+
+- `xb:Account` is a login and `xb:represents` exactly one `xb:Principal`. It is
+  not the principal and not the tenant.
+- `xb:AccountMembership` scopes a role to a tenant (`membershipAccount`,
+  `membershipTenant`, `membershipRole`).
+- `xb:Workspace` is an optional grouping *inside* one tenant and can only narrow
+  it (`workspaceOf`).
+
+### Invariants (enforced by `subject-identity` and `account-principal` shapes)
+
+1. `xb:currentDid` equals the active identity's `xb:identityDid`.
+2. A revoked or expired credential is never the active identity.
+3. `xb:didClass` matches the DID form: `did:integrity:agent:` is a subject;
+   anything else is a key pointer.
+4. An instance names exactly one agent and exactly one host.
+5. An account represents exactly one principal and is never typed as a tenant.
+6. An account membership names an account, a tenant and a role.
+
+### Migration and deprecations
+
+`xb:did`, `xb:withinTenant`, `xb:controls`, `xb:accountOf`,
+`xb:ownedByOperator` and `xb:Operator` are deprecated with one release of
+overlap. `xb:FleetMembership` is the only agent-to-tenant relation, an account's
+tenant roles are `xb:AccountMembership`, and an operator is `xb:OperatorRole`,
+not an identity class.
+
+Module: `xibalba_ontology/ontology/identity_v06.ttl`, merged into the same `xb:`
+graph by `load_graph()`.

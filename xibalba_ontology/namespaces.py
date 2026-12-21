@@ -54,8 +54,8 @@ SHAPE_NAMES: tuple[str, ...] = (
     "memory-record",
     "memory-share",
     "otel-span",
-    "subject-identity",
-    "account-principal",
+    "scope-identity",
+    "namespace-scope",
 )
 
 PREFIXES: dict[str, Namespace] = {

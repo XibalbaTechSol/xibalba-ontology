@@ -1,0 +1,25 @@
+# SELECT -- the memory records one agent may read.
+#
+# Placeholder: $agent (IRI). Agent-private namespaces need a binding; anything
+# else needs an unexpired share. There is no cross-tenant join without one.
+
+PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+
+SELECT DISTINCT ?memory ?namespace
+WHERE {
+    {
+        ?memory xb:inNamespace ?namespace .
+        ?namespace xb:namespaceScope xb:NamespaceAgentPrivate ;
+                   xb:boundAgent $agent .
+    }
+    UNION
+    {
+        ?share a xb:MemoryShare ;
+               xb:sharedMemory ?memory ;
+               xb:shareRecipient $agent ;
+               xb:shareExpiresAt ?expires .
+        FILTER ( ?expires > NOW() )
+        ?memory xb:inNamespace ?namespace .
+    }
+}
+ORDER BY ASC(?namespace) ASC(?memory)

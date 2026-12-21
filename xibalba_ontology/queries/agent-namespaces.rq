@@ -1,0 +1,15 @@
+# SELECT -- the namespaces one agent may write.
+#
+# Placeholder: $agent (IRI). A namespace is bound to an agent and owned by one
+# tenant; a workspace binding narrows it further.
+
+PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+
+SELECT ?namespace ?scope ?tenant ?workspace
+WHERE {
+    ?namespace xb:boundAgent $agent ;
+               xb:ownedBy ?tenant .
+    OPTIONAL { ?namespace xb:namespaceScope ?scope }
+    OPTIONAL { ?namespace xb:workspaceOf ?workspace }
+}
+ORDER BY ASC(?namespace)
