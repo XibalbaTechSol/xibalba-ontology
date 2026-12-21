@@ -165,6 +165,12 @@ Chain"), and why enforceable rules are SHACL-SPARQL rather than SWRL.
 
 ## Status
 
+- `v0.6.0` — scope and identity: `xb:Subject`/`xb:Principal`, rotatable
+  `xb:Identity` credentials, `xb:AccountMembership` with roles,
+  non-functional `xb:controlledBy`, delegation via `xb:actsFor`,
+  `xb:AgentInstance` (host and deployment scope moved off the durable agent),
+  `xb:Workspace`, namespace containment scopes with `xb:scopeRank`,
+  `xb:PublicationRecord`, and `agent-instances.rq`.
 - `v0.5.0` — control and evidence: dual DID forms (`SubjectId`/`LegacyKeyId`),
   `xb:Operator` + `xb:controls` separated from `xb:withinTenant`,
   `xb:Account`, harness/role classification, `xb:synthetic`, observed

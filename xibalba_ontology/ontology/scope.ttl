@@ -1,0 +1,298 @@
+@prefix xb:     <https://ontology.xibalba.solutions/ns#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix vs:     <http://www.w3.org/2003/06/sw-vocab-status/ns#> .
+
+# ---------------------------------------------------------------------------
+# Integrity Protocol Scope and Identity Ontology (v0.6)
+#
+# Separates five questions that the fleet axis answered together:
+#
+#   subject      who the durable actor is
+#   identity     what credential proves it now
+#   membership   where it serves          (FleetMembership, v0.5)
+#   principal    under whose authority it acts
+#   instance     what is running
+#
+# No relation is inferred from another. Membership is not control, control is
+# not delegation, and an instance is not an identity.
+# ---------------------------------------------------------------------------
+
+<https://ontology.xibalba.solutions/scope> a owl:Ontology ;
+    dcterms:title "Integrity Protocol Scope and Identity Ontology" ;
+    dcterms:description "Subject, credential, principal, workspace, instance and namespace-containment vocabulary." ;
+    owl:versionInfo "0.6.0" ;
+    owl:imports <https://ontology.xibalba.solutions/imports> .
+
+# ---------------------------------------------------------------------------
+# Subjects and principals
+# ---------------------------------------------------------------------------
+
+xb:Subject a owl:Class ;
+    rdfs:subClassOf prov:Agent ;
+    rdfs:label "Subject" ;
+    rdfs:comment "The durable actor. Not derived from a key, so rotation cannot orphan it." .
+
+xb:Principal a owl:Class ;
+    rdfs:subClassOf prov:Agent ;
+    rdfs:label "Principal" ;
+    rdfs:comment "An entity that can hold authority and on whose behalf an agent acts: a person, an organization, or a service account." .
+
+xb:Person a owl:Class ;
+    rdfs:subClassOf xb:HumanAgent, xb:Subject, xb:Principal ;
+    rdfs:label "Person" .
+
+xb:ServiceAccount a owl:Class ;
+    rdfs:subClassOf xb:Subject, xb:Principal ;
+    rdfs:label "Service account" ;
+    rdfs:comment "A non-human principal. It can hold authority but is not an agent and cannot act autonomously." .
+
+# Existing v0.3/v0.5 classes are extended, never redefined.
+xb:Organization rdfs:subClassOf xb:Principal .
+xb:Operator rdfs:subClassOf xb:Person .
+
+# ---------------------------------------------------------------------------
+# Credentials
+#
+# xb:Identity already exists in the core as the key-bearing identity. It now
+# carries the credential fields; an agent's xb:did stays the current pointer.
+# ---------------------------------------------------------------------------
+
+xb:identityDid a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Identity ;
+    rdfs:range xsd:string ;
+    rdfs:label "identity DID" ;
+    rdfs:comment "The DID this credential speaks for. xb:did on the agent is the current one." .
+
+xb:keyAlgorithm a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Identity ;
+    rdfs:range xsd:string ;
+    rdfs:label "key algorithm" .
+
+xb:publicKeyFingerprint a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Identity ;
+    rdfs:range xsd:string ;
+    rdfs:label "public key fingerprint" .
+
+xb:activeIdentity a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Agent ;
+    rdfs:range xb:Identity ;
+    rdfs:label "active identity" ;
+    rdfs:comment "The one credential in force now. Rotation appends a new xb:Identity and revokes the old one." .
+
+xb:credentialValidFrom a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Identity ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "credential valid from" .
+
+xb:credentialValidUntil a owl:DatatypeProperty ;
+    rdfs:domain xb:Identity ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "credential valid until" .
+
+xb:credentialRevokedAt a owl:DatatypeProperty ;
+    rdfs:domain xb:Identity ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "credential revoked at" .
+
+# ---------------------------------------------------------------------------
+# Accounts, roles and memberships
+#
+# xb:Account is the authenticated login (v0.5). It represents a principal;
+# it is never itself a tenant or a principal.
+# ---------------------------------------------------------------------------
+
+xb:represents a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Account ;
+    rdfs:range xb:Principal ;
+    rdfs:label "represents" .
+
+xb:Role a owl:Class ;
+    rdfs:label "Role" ;
+    rdfs:comment "A named set of permissions held within one tenant. Descriptive here; the policy pack decides." .
+
+xb:OperatorRole a owl:NamedIndividual, xb:Role ; rdfs:label "operator" .
+xb:OwnerRole a owl:NamedIndividual, xb:Role ; rdfs:label "owner" .
+xb:AdminRole a owl:NamedIndividual, xb:Role ; rdfs:label "admin" .
+xb:ReaderRole a owl:NamedIndividual, xb:Role ; rdfs:label "reader" .
+
+xb:AccountMembership a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Account membership" ;
+    rdfs:comment "The reified relation between a login, a principal and a tenant, carrying a role and a state." .
+
+xb:membershipAccount a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AccountMembership ;
+    rdfs:range xb:Account ;
+    rdfs:label "membership account" .
+
+xb:membershipPrincipal a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AccountMembership ;
+    rdfs:range xb:Principal ;
+    rdfs:label "membership principal" .
+
+xb:membershipTenant a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AccountMembership ;
+    rdfs:range xb:Tenant ;
+    rdfs:label "membership tenant" .
+
+xb:accountRole a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AccountMembership ;
+    rdfs:range xb:Role ;
+    rdfs:label "account role" .
+
+xb:membershipState a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AccountMembership ;
+    rdfs:range xsd:string ;
+    rdfs:label "membership state" ;
+    rdfs:comment "invited | active | suspended | removed." .
+
+# ---------------------------------------------------------------------------
+# Control and delegation
+#
+# xb:controls stays as the v0.5 functional Operator->Agent edge. The v0.6
+# successors are non-functional and range over any principal.
+# ---------------------------------------------------------------------------
+
+xb:controlledBy a owl:ObjectProperty ;
+    rdfs:domain xb:Agent ;
+    rdfs:range xb:Principal ;
+    rdfs:label "controlled by" ;
+    rdfs:comment "Who answers for this agent. Many allowed: a shared service can be jointly controlled. Never inferred from membership." .
+
+xb:actsFor a owl:ObjectProperty ;
+    rdfs:domain xb:Agent ;
+    rdfs:range xb:Principal ;
+    rdfs:label "acts for" ;
+    rdfs:comment "Delegation. Requires an unexpired AuthorityGrant in the same tenant." .
+
+# ---------------------------------------------------------------------------
+# Workspaces and instances
+# ---------------------------------------------------------------------------
+
+xb:Workspace a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Workspace" ;
+    rdfs:comment "An optional operational grouping inside one tenant. It narrows the tenant boundary; it never widens it." .
+
+xb:workspaceTenant a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Workspace ;
+    rdfs:range xb:Tenant ;
+    rdfs:label "workspace tenant" .
+
+xb:workspaceOf a owl:ObjectProperty ;
+    rdfs:domain xb:MemoryNamespace ;
+    rdfs:range xb:Workspace ;
+    rdfs:label "workspace of" .
+
+xb:AgentInstance a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Agent instance" ;
+    rdfs:comment "One running process of an agent on one host. Ephemeral. It is not an identity and inherits the agent's." .
+
+xb:instanceOf a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AgentInstance ;
+    rdfs:range xb:Agent ;
+    rdfs:label "instance of" .
+
+xb:instanceHost a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AgentInstance ;
+    rdfs:range xb:Host ;
+    rdfs:label "instance host" ;
+    rdfs:comment "v0.6 successor to xb:runsOn for instances. A logical agent can have many instances on many hosts." .
+
+xb:hostedOn a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AgentSession ;
+    rdfs:range xb:AgentInstance ;
+    rdfs:label "hosted on" .
+
+xb:inRun a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:OtelSpan ;
+    rdfs:range xb:AgentRun ;
+    rdfs:label "in run" .
+
+# ---------------------------------------------------------------------------
+# Namespace scope and containment
+#
+# The namespace policy decides what a record can mean. A record's asserted
+# visibility is a ceiling; it never widens the namespace.
+# ---------------------------------------------------------------------------
+
+xb:NamespaceScope a owl:Class ;
+    rdfs:label "Namespace scope" .
+
+xb:namespaceScope a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MemoryNamespace ;
+    rdfs:range xb:NamespaceScope ;
+    rdfs:label "namespace scope" .
+
+xb:boundAgent a owl:ObjectProperty ;
+    rdfs:domain xb:MemoryNamespace ;
+    rdfs:range xb:Agent ;
+    rdfs:label "bound agent" ;
+    rdfs:comment "Required when the namespace is agent-private." .
+
+xb:scopeRank a owl:DatatypeProperty ;
+    rdfs:range xsd:nonNegativeInteger ;
+    rdfs:label "scope rank" ;
+    rdfs:comment "Ordering for containment comparisons. Lower is more restrictive." .
+
+xb:NamespaceAgentPrivate a owl:NamedIndividual, xb:NamespaceScope ;
+    rdfs:label "agent private" ;
+    xb:scopeRank "0"^^xsd:nonNegativeInteger .
+
+xb:NamespaceWorkspace a owl:NamedIndividual, xb:NamespaceScope ;
+    rdfs:label "workspace" ;
+    xb:scopeRank "1"^^xsd:nonNegativeInteger .
+
+xb:NamespaceTenant a owl:NamedIndividual, xb:NamespaceScope ;
+    rdfs:label "tenant" ;
+    xb:scopeRank "2"^^xsd:nonNegativeInteger .
+
+xb:NamespaceSharedExternal a owl:NamedIndividual, xb:NamespaceScope ;
+    rdfs:label "shared external" ;
+    xb:scopeRank "3"^^xsd:nonNegativeInteger .
+
+xb:NamespacePublic a owl:NamedIndividual, xb:NamespaceScope ;
+    rdfs:label "public" ;
+    xb:scopeRank "4"^^xsd:nonNegativeInteger .
+
+# Visibility ranks complete the same ordering on the record axis.
+xb:VisibilityPrivate xb:scopeRank "0"^^xsd:nonNegativeInteger .
+xb:VisibilityNamespace xb:scopeRank "1"^^xsd:nonNegativeInteger .
+xb:VisibilityTenant xb:scopeRank "2"^^xsd:nonNegativeInteger .
+xb:VisibilityShared xb:scopeRank "3"^^xsd:nonNegativeInteger .
+xb:VisibilityPublic xb:scopeRank "4"^^xsd:nonNegativeInteger .
+
+# ---------------------------------------------------------------------------
+# Publication
+# ---------------------------------------------------------------------------
+
+xb:PublicationRecord a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Publication record" ;
+    rdfs:comment "The explicit act that makes a memory public. Public visibility is never implied by a type." .
+
+xb:publicationMemory a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:PublicationRecord ;
+    rdfs:range xb:MemoryRecord ;
+    rdfs:label "publication memory" .
+
+xb:publishedBy a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:PublicationRecord ;
+    rdfs:range [ a owl:Class ; owl:unionOf ( xb:Agent xb:Organization ) ] ;
+    rdfs:label "published by" .
+
+xb:publishedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:PublicationRecord ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "published at" .
+
+xb:publicationRevokedAt a owl:DatatypeProperty ;
+    rdfs:domain xb:PublicationRecord ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "publication revoked at" .

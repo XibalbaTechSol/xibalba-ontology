@@ -1,0 +1,106 @@
+@prefix xb:   <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# ---------------------------------------------------------------------------
+# Gate -- scope and identity (v0.6).
+#
+# Four boundaries:
+#   instance     one agent, one host, one deployment scope
+#   membership   login -> principal -> tenant, one role, one state
+#   namespace    one scope; agent-private must name its bound agent
+#   publication  explicit memory, publisher and time
+# ---------------------------------------------------------------------------
+
+xb:AgentInstanceShape a sh:NodeShape ;
+    sh:targetClass xb:AgentInstance ;
+    sh:name "Agent instance" ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:instanceOf ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class xb:Agent ;
+        sh:message "An instance names exactly one agent." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:instanceHost ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class xb:Host ;
+        sh:message "An instance runs on exactly one host." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:deploymentScope ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class xb:DeploymentScope ;
+        sh:message "An instance declares exactly one deployment scope." ;
+    ] .
+
+xb:AccountMembershipShape a sh:NodeShape ;
+    sh:targetClass xb:AccountMembership ;
+    sh:name "Account membership" ;
+    sh:severity sh:Violation ;
+
+    sh:property [ sh:path xb:membershipAccount ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Account ] ;
+    sh:property [ sh:path xb:membershipPrincipal ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Principal ] ;
+    sh:property [ sh:path xb:membershipTenant ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Tenant ] ;
+    sh:property [ sh:path xb:accountRole ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Role ] ;
+    sh:property [
+        sh:path xb:membershipState ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:in ( "invited" "active" "suspended" "removed" ) ;
+    ] .
+
+xb:MemoryNamespaceScopeShape a sh:NodeShape ;
+    sh:targetClass xb:MemoryNamespace ;
+    sh:name "Memory namespace scope" ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:namespaceScope ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class xb:NamespaceScope ;
+        sh:message "A namespace declares exactly one containment scope." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:boundAgent ;
+        sh:maxCount 1 ;
+        sh:class xb:Agent ;
+        sh:message "A namespace is bound to at most one agent." ;
+    ] ;
+
+    sh:or (
+        [
+            sh:not [
+                sh:property [
+                    sh:path xb:namespaceScope ;
+                    sh:hasValue xb:NamespaceAgentPrivate ;
+                ]
+            ]
+        ]
+        [
+            sh:property [
+                sh:path xb:boundAgent ;
+                sh:minCount 1 ;
+                sh:message "An agent-private namespace must name its bound agent." ;
+            ]
+        ]
+    ) .
+
+xb:PublicationRecordShape a sh:NodeShape ;
+    sh:targetClass xb:PublicationRecord ;
+    sh:name "Publication record" ;
+    sh:severity sh:Violation ;
+
+    sh:property [ sh:path xb:publicationMemory ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:MemoryRecord ] ;
+    sh:property [ sh:path xb:publishedBy ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path xb:publishedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] .

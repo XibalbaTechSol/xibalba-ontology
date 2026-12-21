@@ -24,10 +24,11 @@
     dcterms:title "Integrity Protocol Core Ontology" ;
     dcterms:description "Canonical vocabulary for Integrity Protocol agent surfaces. Probabilistic reasoning inside, deterministic constraints outside." ;
     dcterms:created "2026-12-14"^^xsd:date ;
-    owl:versionInfo "0.5.0" ;
+    owl:versionInfo "0.6.0" ;
     owl:imports <https://ontology.xibalba.solutions/imports> ,
         <https://ontology.xibalba.solutions/memory> ,
-        <https://ontology.xibalba.solutions/telemetry> ;
+        <https://ontology.xibalba.solutions/telemetry> ,
+        <https://ontology.xibalba.solutions/scope> ;
     rdfs:seeAlso <https://github.com/XibalbaTechSol/integrity-core> ;
     rdfs:seeAlso <https://github.com/XibalbaTechSol/xibalba-ontology> .
 

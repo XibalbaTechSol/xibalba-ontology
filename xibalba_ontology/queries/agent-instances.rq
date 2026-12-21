@@ -1,0 +1,17 @@
+# SELECT -- every running instance of one agent.
+#
+# Placeholders: $agent (IRI)
+#
+# An agent is a logical actor; an instance is a process on a host. A shared
+# service has many rows here, a laptop enforcer has one. Deployment scope and
+# host belong to the instance, never to the durable agent.
+
+PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+
+SELECT ?instance ?host ?scope WHERE {
+    ?instance a xb:AgentInstance ;
+              xb:instanceOf $agent ;
+              xb:instanceHost ?host .
+    OPTIONAL { ?instance xb:deploymentScope ?scope }
+}
+ORDER BY ?instance

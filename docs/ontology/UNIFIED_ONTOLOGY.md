@@ -1,9 +1,10 @@
 # Unified Agent Memory & Telemetry Ontology
 
-Version: 0.5.0
+Version: 0.6.0
 Namespace: `https://ontology.xibalba.solutions/ns#` (`xb:`)
-Status: canonical. Supersedes the memory and trace vocabulary in v0.3.0 and
-extends v0.4.0 with the fleet/control axis (§9).
+Status: canonical. Supersedes the memory and trace vocabulary in v0.3.0,
+extends v0.4.0 with the fleet/control axis (§9), and extends v0.5.0 with the
+scope/identity axis (§10).
 
 ## 1. Why this document exists
 
@@ -240,3 +241,110 @@ directory is a SHACL violation, not a display preference.
 Entries are deduplicated by DID, never by entry key: the same agent appears
 under `agy` and `xibalba.agy` today, and a roster keyed by name would list it
 twice.
+
+---
+
+## 10. Scope and identity (v0.6)
+
+Section 9 answers "whose fleet is this?" This section separates five questions
+that answer bundled together. The v0.5 terms remain; nothing is removed.
+
+### 10.1 Five questions, five nodes
+
+| Question | Node | Relation |
+|---|---|---|
+| Who is the durable actor? | `xb:Subject` | `xb:hasSubject` |
+| What credential proves it now? | `xb:Identity` | `xb:activeIdentity`, `xb:identityDid` |
+| Where does it serve? | `xb:Tenant` | `xb:FleetMembership` |
+| Under whose authority? | `xb:Principal` | `xb:controlledBy`, `xb:actsFor` |
+| What is running? | `xb:AgentInstance` | `xb:instanceOf`, `xb:instanceHost` |
+
+**Independence rule:** no relation is inferred from another. Membership is not
+control, control is not delegation, and an instance is not an identity.
+
+### 10.2 Scope chain
+
+```text
+xb:Organization
+  └─ xb:Tenant
+       └─ xb:Workspace
+            └─ xb:MemoryNamespace
+                 └─ xb:MemoryRecord
+```
+
+- The tenant is the only hard authorization boundary; a workspace narrows it.
+- A record names exactly one namespace. Its tenant is derived from the
+  namespace, never independently asserted.
+- Cross-tenant reads require an `xb:MemoryShare`.
+
+### 10.3 Identity is a subject plus a credential
+
+- `xb:Subject` is durable and not derived from a key: `Person`,
+  `Organization`, `ServiceAccount`, `SoftwareAgent`/`Agent`, `Device`.
+- `xb:Identity` is the key-bearing credential: `identityDid`, `keyAlgorithm`,
+  `publicKeyFingerprint`, validity, revocation.
+- `xb:activeIdentity` is functional; `xb:hasIdentity` is not. Rotation appends
+  and revokes, never rewrites.
+- `xb:Account` is a login that `xb:represents` exactly one `xb:Principal`. It
+  is not a tenant and not a principal itself.
+- `xb:Operator` is a `xb:Person`; operating is a role (`xb:OperatorRole`) held
+  through `xb:AccountMembership`, not a separate identity class.
+
+### 10.4 Control is many, delegation is granted
+
+- `xb:controlledBy` is **not functional** and ranges over `xb:Principal`: a
+  shared service can be jointly controlled by an organization and a person.
+- `xb:controls` remains the v0.5 functional `Operator → Agent` edge for
+  compatibility.
+- `xb:actsFor` is delegation and requires an unexpired `xb:AuthorityGrant` in
+  the same tenant.
+- A `xb:SharedCloud` agent is a member of every tenant it serves but does not
+  act for their users without a grant.
+
+### 10.5 Instances carry process facts
+
+`xb:runsOn` and `xb:deploymentScope` describe an instance, not a durable
+agent. `xb:AgentInstance` carries `xb:instanceOf`, `xb:instanceHost` and
+`xb:deploymentScope`; sessions are `xb:hostedOn` an instance and OTel spans
+are `xb:inRun` a run. `agent-instances.rq` projects them.
+
+### 10.6 Namespace containment
+
+| Namespace scope | Effective record visibility | Required evidence |
+|---|---|---|
+| `NamespaceAgentPrivate` | private | `xb:boundAgent` |
+| `NamespaceWorkspace` | namespace | workspace membership |
+| `NamespaceTenant` | tenant | tenant membership |
+| `NamespaceSharedExternal` | shared | unexpired `xb:MemoryShare` |
+| `NamespacePublic` | public | `xb:PublicationRecord` |
+
+A record's asserted visibility is a **ceiling**. It never widens the namespace,
+and `xb:scopeRank` gives both axes the same ordering for validation.
+
+### 10.7 Invariants
+
+1. `xb:activeIdentity` exactly one per agent, unexpired and unrevoked.
+2. `xb:controlledBy` edges carry a source; none is inferred from membership.
+3. `xb:actsFor` requires a matching grant.
+4. A record's tenant equals its namespace's tenant.
+5. `NamespaceSharedExternal` requires a share; `NamespacePublic` requires a
+   publication record.
+6. `xb:OtelSpan` is never an `xb:ActionProposal`.
+7. Agent-private namespaces name their bound agent.
+
+### 10.8 Migration
+
+The v0.5 terms stay as aliases for one release. `xb:controlledBy` supersedes
+`xb:controls`; `xb:AccountMembership` supersedes `xb:accountOf`;
+`xb:instanceHost` supersedes `xb:runsOn` on agents; `xb:AgentInstance` takes
+`xb:deploymentScope` off the durable agent. `xb:SubjectId` and
+`xb:LegacyKeyId` keep their v0.5 names.
+
+### 10.9 Open decisions
+
+1. Workspace now or later? Implemented as optional; it is the only place a team
+   can share without exposing a whole tenant.
+2. Public memory, or only published artifacts? The vocabulary allows both;
+   policy should discourage raw public memory.
+3. Joint control? Allowed by a non-functional property; each edge needs a
+   source.
