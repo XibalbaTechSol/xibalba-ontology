@@ -1,0 +1,19 @@
+# SELECT -- what one authenticated account represents and where it may act.
+#
+# Placeholder: $account (IRI). An account is a login, not a principal and not
+# a tenant: it represents exactly one principal and holds tenant-scoped roles.
+
+PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+
+SELECT ?principal ?tenant ?role
+WHERE {
+    $account a xb:Account ;
+             xb:represents ?principal .
+    OPTIONAL {
+        ?membership a xb:AccountMembership ;
+                    xb:membershipAccount $account ;
+                    xb:membershipTenant ?tenant ;
+                    xb:membershipRole ?role .
+    }
+}
+ORDER BY ASC(?tenant) ASC(?role)

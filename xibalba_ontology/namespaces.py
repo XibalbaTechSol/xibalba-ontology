@@ -25,7 +25,7 @@ SH = Namespace("http://www.w3.org/ns/shacl#")
 DCTERMS = Namespace("http://purl.org/dc/terms/")
 
 ONTOLOGY_IRI = "https://ontology.xibalba.solutions/integrity-core"
-ONTOLOGY_VERSION = "0.5.0"
+ONTOLOGY_VERSION = "0.6.0"
 
 #: The durable v2 subject identifier (128 random bits, base32). It is not
 #: derived from any key, so key rotation cannot change or orphan it.
@@ -54,6 +54,8 @@ SHAPE_NAMES: tuple[str, ...] = (
     "memory-record",
     "memory-share",
     "otel-span",
+    "subject-identity",
+    "account-principal",
 )
 
 PREFIXES: dict[str, Namespace] = {

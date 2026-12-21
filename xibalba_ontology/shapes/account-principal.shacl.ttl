@@ -1,0 +1,60 @@
+@prefix xb:   <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+
+# ---------------------------------------------------------------------------
+# Gate -- account is a login, not a principal and not a tenant.
+# ---------------------------------------------------------------------------
+
+xb:AccountPrincipalShape a sh:NodeShape ;
+    sh:targetClass xb:Account ;
+    sh:name "Account principal" ;
+    sh:description "An authenticated account represents exactly one principal and is never itself a tenant." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:represents ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:Principal ;
+        sh:nodeKind sh:IRI ;
+        sh:message "An account represents exactly one principal." ;
+    ] ;
+    sh:property [
+        sh:path xb:ownedByOperator ;
+        sh:maxCount 0 ;
+        sh:message "Deprecated in v0.6: an account represents a principal, it is not owned by an operator identity." ;
+    ] ;
+    sh:not [ sh:class xb:Tenant ] .
+
+xb:AccountMembershipShape a sh:NodeShape ;
+    sh:targetClass xb:AccountMembership ;
+    sh:name "Account membership" ;
+    sh:description "A role is scoped to one account in one tenant." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:membershipAccount ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:Account ;
+    ] ;
+    sh:property [
+        sh:path xb:membershipTenant ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:Tenant ;
+    ] ;
+    sh:property [
+        sh:path xb:membershipRole ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:OperatorRole ;
+    ] .
+
+xb:WorkspaceShape a sh:NodeShape ;
+    sh:targetClass xb:Workspace ;
+    sh:name "Workspace" ;
+    sh:description "A workspace narrows exactly one tenant." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:workspaceOf ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:Tenant ;
+    ] .
