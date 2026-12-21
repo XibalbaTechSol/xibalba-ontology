@@ -1,0 +1,285 @@
+@prefix xb:     <https://ontology.xibalba.solutions/ns#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix vs:     <http://www.w3.org/2003/06/sw-vocab-status/ns#> .
+
+# ---------------------------------------------------------------------------
+# Integrity Protocol Memory Ontology
+#
+# One vocabulary for durable agent memory across Cortex, Shield, Console, and
+# the oracle. It models meaning and authority, not index mechanics: embeddings,
+# model keys, and collection names stay in the storage layer.
+#
+# The design separates five orthogonal axes that earlier models conflated:
+#
+#   A. memory type      -- shape and retrieval use (rdf:type below)
+#   B. epistemic class  -- warrant for the claim
+#   C. lifecycle status -- what happened to the record
+#   D. visibility scope -- who may read it
+#   E. bitemporal       -- when it was true / when we knew it
+#
+# A record has exactly one value on B, C, D and at most one interval on E.
+# Memory type describes shape; it never grants authority and never widens
+# visibility. Sharing is a reified grant, never a copy.
+# ---------------------------------------------------------------------------
+
+<https://ontology.xibalba.solutions/memory> a owl:Ontology ;
+    dcterms:title "Integrity Protocol Memory Ontology" ;
+    dcterms:description "Durable agent memory: records, sources, the four MongoDB-aligned memory types, epistemic warrant, lifecycle, containment, and bitemporal validity." ;
+    owl:versionInfo "0.4.0" ;
+    owl:imports <https://ontology.xibalba.solutions/imports> .
+
+# ---------------------------------------------------------------------------
+# Sources vs records
+# ---------------------------------------------------------------------------
+
+xb:MemorySource a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Memory source" ;
+    rdfs:comment "Raw material a memory can be derived from: an ingested document, a chunk, a turn, an execution span, or an OTel span. A source is evidence, not a claim." ;
+    vs:term_status "testing" .
+
+xb:MemoryRecord a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Memory record" ;
+    rdfs:comment "A durable, provenance-bearing unit of knowledge extracted from agent activity. Every record is typed by exactly one memory shape (semantic, episodic, procedural, taxonomic, or thought) and carries exactly one epistemic class, lifecycle status, and visibility scope." ;
+    vs:term_status "testing" .
+
+# The v0.3 class meant 'a single stored memory' while its name said document.
+# It is now the raw source; records are xb:MemoryRecord.
+xb:MemoryDocument a owl:Class ;
+    owl:equivalentClass xb:MemorySource ;
+    owl:deprecated true ;
+    rdfs:label "Memory document (deprecated)" ;
+    rdfs:comment "Deprecated alias for xb:MemorySource. It never meant an extracted memory; use xb:MemoryRecord for that." .
+
+# ---------------------------------------------------------------------------
+# Memory types (axis A) -- aligned with the MongoDB agent-memory architecture
+# ---------------------------------------------------------------------------
+
+xb:SemanticMemory a owl:Class ;
+    rdfs:subClassOf xb:MemoryRecord ;
+    rdfs:label "Semantic memory" ;
+    rdfs:comment "Durable labeled facts about a user, agent, or application. Answers: what is known to be true?" .
+
+xb:EpisodicMemory a owl:Class ;
+    rdfs:subClassOf xb:MemoryRecord ;
+    rdfs:label "Episodic memory" ;
+    rdfs:comment "A summarized interaction, run, or conversation, including participants, decisions, and outcomes. Answers: what happened?" .
+
+xb:ProceduralMemory a owl:Class ;
+    rdfs:subClassOf xb:MemoryRecord ;
+    rdfs:label "Procedural memory" ;
+    rdfs:comment "A reusable step-by-step workflow. Answers: how should this task be performed?" .
+
+xb:TaxonomicMemory a owl:Class ;
+    rdfs:subClassOf xb:MemoryRecord ;
+    rdfs:label "Taxonomic memory" ;
+    rdfs:comment "A domain term and its definition. Shared because a grant says so, not because the type is called taxonomic." .
+
+xb:Thought a owl:Class ;
+    rdfs:subClassOf xb:MemoryRecord ;
+    rdfs:label "Thought" ;
+    rdfs:comment "An intermediate reasoning artifact. Evidence of process, never a fact and never an authorization." .
+
+# ---------------------------------------------------------------------------
+# Epistemic class (axis B) -- warrant, not shape
+# ---------------------------------------------------------------------------
+
+xb:EpistemicClass a owl:Class ;
+    rdfs:label "Epistemic class" ;
+    rdfs:comment "What kind of warrant a record carries. Orthogonal to memory type: a semantic memory can be a belief, and an episodic memory can contain facts." .
+
+xb:epistemicClass a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MemoryRecord ;
+    rdfs:range xb:EpistemicClass ;
+    rdfs:label "epistemic class" .
+
+xb:EpistemicFact a owl:NamedIndividual, xb:EpistemicClass ;
+    rdfs:label "fact" ;
+    rdfs:comment "Verified or ground-truth assertion with a source." .
+
+xb:EpistemicInference a owl:NamedIndividual, xb:EpistemicClass ;
+    rdfs:label "inference" ;
+    rdfs:comment "Derived conclusion; carries the derivation, not just the result." .
+
+xb:EpistemicAssumption a owl:NamedIndividual, xb:EpistemicClass ;
+    rdfs:label "assumption" ;
+    rdfs:comment "Operating premise pending verification." .
+
+xb:EpistemicBelief a owl:NamedIndividual, xb:EpistemicClass ;
+    rdfs:label "belief" ;
+    rdfs:comment "Prior confidence state subject to updating. Absorbs the legacy 'preference' kind." .
+
+xb:EpistemicGoal a owl:NamedIndividual, xb:EpistemicClass ;
+    rdfs:label "goal" ;
+    rdfs:comment "Desired target state or directive." .
+
+xb:EpistemicObservation a owl:NamedIndividual, xb:EpistemicClass ;
+    rdfs:label "observation" ;
+    rdfs:comment "Runtime telemetry or sensor event. Absorbs the legacy 'event' kind." .
+
+xb:EpistemicRule a owl:NamedIndividual, xb:EpistemicClass ;
+    rdfs:label "rule" ;
+    rdfs:comment "Binding policy constraint or compliance guardrail." .
+
+xb:EpistemicDecision a owl:NamedIndividual, xb:EpistemicClass ;
+    rdfs:label "decision" ;
+    rdfs:comment "A recorded choice or commitment." .
+
+# ---------------------------------------------------------------------------
+# Lifecycle (axis C)
+# ---------------------------------------------------------------------------
+
+xb:LifecycleStatus a owl:Class ;
+    rdfs:label "Lifecycle status" ;
+    rdfs:comment "The state of a memory record. Transitions are append-only events; nothing is hard-deleted from the audit plane." .
+
+xb:lifecycleStatus a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MemoryRecord ;
+    rdfs:range xb:LifecycleStatus ;
+    rdfs:label "lifecycle status" .
+
+xb:LifecycleActive a owl:NamedIndividual, xb:LifecycleStatus ;
+    rdfs:label "active" .
+
+xb:LifecycleSuperseded a owl:NamedIndividual, xb:LifecycleStatus ;
+    rdfs:label "superseded" ;
+    rdfs:comment "A newer record replaced this one; history is preserved." .
+
+xb:LifecycleContradicted a owl:NamedIndividual, xb:LifecycleStatus ;
+    rdfs:label "contradicted" ;
+    rdfs:comment "Conflicting evidence invalidated this record without deleting it." .
+
+xb:LifecycleQuarantined a owl:NamedIndividual, xb:LifecycleStatus ;
+    rdfs:label "quarantined" ;
+    rdfs:comment "Failed validation, certainty floor, or secret scan; excluded from context until reviewed." .
+
+xb:LifecycleForgotten a owl:NamedIndividual, xb:LifecycleStatus ;
+    rdfs:label "forgotten" ;
+    rdfs:comment "Tombstoned from retrieval. The event log and hash chain remain." .
+
+# ---------------------------------------------------------------------------
+# Visibility and sharing (axis D)
+# ---------------------------------------------------------------------------
+
+xb:VisibilityScope a owl:Class ;
+    rdfs:label "Visibility scope" ;
+    rdfs:comment "Ordered containment ladder. Private is the default; sharing is an explicit grant." .
+
+xb:visibilityScope a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MemoryRecord ;
+    rdfs:range xb:VisibilityScope ;
+    rdfs:label "visibility scope" .
+
+xb:VisibilityPrivate a owl:NamedIndividual, xb:VisibilityScope ;
+    rdfs:label "private" ;
+    rdfs:comment "Readable by the owning agent identity only." .
+
+xb:VisibilityNamespace a owl:NamedIndividual, xb:VisibilityScope ;
+    rdfs:label "namespace" ;
+    rdfs:comment "Readable by agents that can write the containing namespace." .
+
+xb:VisibilityTenant a owl:NamedIndividual, xb:VisibilityScope ;
+    rdfs:label "tenant" ;
+    rdfs:comment "Readable across one tenant boundary." .
+
+xb:VisibilityShared a owl:NamedIndividual, xb:VisibilityScope ;
+    rdfs:label "shared" ;
+    rdfs:comment "Readable outside the tenant only through an unexpired xb:MemoryShare." .
+
+xb:VisibilityPublic a owl:NamedIndividual, xb:VisibilityScope ;
+    rdfs:label "public" ;
+    rdfs:comment "Published deliberately; requires a publication record." .
+
+xb:MemoryShare a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Memory share" ;
+    rdfs:comment "A reified, expiring grant that lets another tenant or agent read one memory record. Sharing never moves or copies the record." .
+
+xb:sharedMemory a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MemoryShare ;
+    rdfs:range xb:MemoryRecord ;
+    rdfs:label "shared memory" .
+
+xb:shareRecipient a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MemoryShare ;
+    rdfs:range [ a owl:Class ; owl:unionOf ( xb:Tenant xb:Agent ) ] ;
+    rdfs:label "share recipient" .
+
+xb:shareGrantedBy a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MemoryShare ;
+    rdfs:range [ a owl:Class ; owl:unionOf ( xb:Agent xb:Organization ) ] ;
+    rdfs:label "share granted by" .
+
+xb:sharePurpose a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MemoryShare ;
+    rdfs:range xsd:string ;
+    rdfs:label "share purpose" .
+
+xb:shareExpiresAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MemoryShare ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "share expires at" ;
+    rdfs:comment "Mandatory: a share with no expiry is a permanent capability." .
+
+# ---------------------------------------------------------------------------
+# Bitemporal validity (axis E)
+# ---------------------------------------------------------------------------
+
+xb:BitemporalInterval a owl:Class ;
+    rdfs:label "Bitemporal interval" ;
+    rdfs:comment "World-time validity (validFrom/validUntil) plus transaction-time validity (txFrom/txTo). Both are needed: a fact can be true now but learned later, or believed then and corrected now." .
+
+xb:hasBitemporalInterval a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MemoryRecord ;
+    rdfs:range xb:BitemporalInterval ;
+    rdfs:label "has bitemporal interval" .
+
+xb:txFrom a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BitemporalInterval ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "transaction from" .
+
+xb:txTo a owl:DatatypeProperty ;
+    rdfs:domain xb:BitemporalInterval ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "transaction to" ;
+    rdfs:comment "Absent while the assertion is current in the ledger." .
+
+# ---------------------------------------------------------------------------
+# Record properties
+# ---------------------------------------------------------------------------
+
+xb:derivedFrom a owl:ObjectProperty ;
+    rdfs:domain xb:MemoryRecord ;
+    rdfs:range [ a owl:Class ; owl:unionOf ( xb:MemorySource xb:ExecutionSpan xb:OtelSpan xb:Turn ) ] ;
+    rdfs:label "derived from" ;
+    rdfs:comment "Provenance link back to the source, span, or turn that produced this record." .
+
+xb:supersedes a owl:ObjectProperty ;
+    rdfs:domain xb:MemoryRecord ;
+    rdfs:range xb:MemoryRecord ;
+    rdfs:label "supersedes" .
+
+xb:supersededBy a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MemoryRecord ;
+    rdfs:range xb:MemoryRecord ;
+    rdfs:label "superseded by" ;
+    owl:inverseOf xb:supersedes .
+
+xb:contentHash a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:MemoryRecord xb:MemorySource ) ] ;
+    rdfs:range xsd:string ;
+    rdfs:label "content hash" ;
+    rdfs:comment "sha256 hex digest of the canonical content." .
+
+xb:reinforcementCount a owl:DatatypeProperty ;
+    rdfs:domain xb:MemoryRecord ;
+    rdfs:range xsd:nonNegativeInteger ;
+    rdfs:label "reinforcement count" ;
+    rdfs:comment "How many times extraction re-observed the same memory (MongoDB reconciliation REINFORCE)." .

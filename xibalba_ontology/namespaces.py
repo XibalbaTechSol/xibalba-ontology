@@ -25,7 +25,7 @@ SH = Namespace("http://www.w3.org/ns/shacl#")
 DCTERMS = Namespace("http://purl.org/dc/terms/")
 
 ONTOLOGY_IRI = "https://ontology.xibalba.solutions/integrity-core"
-ONTOLOGY_VERSION = "0.3.0"
+ONTOLOGY_VERSION = "0.4.0"
 
 #: The only accepted identity form. Enforced in the TBox (functional property)
 #: and again in ``shapes/agent-registration`` (pattern).
@@ -42,6 +42,9 @@ SHAPE_NAMES: tuple[str, ...] = (
     "fleet-projection",
     "contact-submission",
     "clinical-encounter",
+    "memory-record",
+    "memory-share",
+    "otel-span",
 )
 
 PREFIXES: dict[str, Namespace] = {
