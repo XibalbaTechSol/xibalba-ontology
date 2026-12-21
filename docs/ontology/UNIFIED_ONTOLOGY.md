@@ -1,9 +1,10 @@
 # Unified Agent Memory & Telemetry Ontology
 
-Version: 0.5.0
+Version: 0.6.0
 Namespace: `https://ontology.xibalba.solutions/ns#` (`xb:`)
-Status: canonical. Supersedes the memory and trace vocabulary in v0.3.0 and
-extends v0.4.0 with the fleet/control axis (§9).
+Status: canonical. Supersedes the memory and trace vocabulary in v0.3.0, the
+fleet/control axis in §9 (v0.5), and the single-slot identity model with the
+subject/identity/principal/instance split in §10 (v0.6).
 
 ## 1. Why this document exists
 
@@ -66,11 +67,21 @@ fact, goal, decision, rule -> unchanged
 ## 3. Class tree
 
 ```text
-xb:Agent
-  xb:HumanAgent
-  xb:SoftwareAgent
-    xb:Device
+xb:Subject                      # durable actor, not derived from a key
+  xb:Agent
+    xb:HumanAgent
+    xb:SoftwareAgent
+      xb:Device
+  xb:Person
+  xb:Organization
+  xb:ServiceAccount
+xb:Identity                     # rotating credential
+xb:Principal                    # authority holder
+xb:AgentInstance                # one running process on one host
 xb:Tenant
+xb:Account                      # a login, not a tenant
+xb:AccountMembership            # role scoped to one tenant
+xb:Workspace                    # narrows a tenant, never widens it
 
 xb:MemoryNamespace
 xb:MemorySource                 # raw document, chunk, turn, span
@@ -146,6 +157,7 @@ private -> namespace -> tenant -> shared -> public
 ```text
 xibalba_ontology/ontology/
   integrity-core.ttl   # header + actors, identity, execution, governance, clinical
+  identity_v06.ttl     # subject/identity/principal/instance, account memberships, workspaces
   memory.ttl           # memory sources/records, four types + thought, five axes, shares
   telemetry.ttl        # session/run/turn/step, OTel span, step kinds, evidence correlation
   imports.ttl          # external vocabularies
@@ -184,9 +196,12 @@ disagreed about exactly that.
 | `xb:SubjectId` | `did:integrity:agent:g6r7tjfcwabqa4wgt6w5gdgxtu` | durable logical agent; not derived from a key; survives rotation |
 | `xb:LegacyKeyId` | `did:integrity:<64 hex>` | v1 key pointer, `sha256(pubkey)`; cannot survive rotation |
 
-`xb:did` stays functional (one DID per agent). `xb:didClass` states which form
-it is, so a legacy identifier is displayed honestly instead of being promoted
+`xb:did` stays functional (one DID per agent). `xb:didClass` states which form it
+is, so a legacy identifier is displayed honestly instead of being promoted
 to a subject. Rejecting one form would reject half the real fleet.
+
+> Superseded in v0.6 by §10: the DID belongs to the active `xb:Identity`, the
+> agent mirrors it with `xb:currentDid`, and `xb:did` is deprecated.
 
 ### Control is not membership
 
@@ -207,6 +222,10 @@ xb:Operator --xb:controls--> xb:Agent --xb:withinTenant--> xb:Tenant
 
 `xb:Account` is the authenticated user identity; `xb:accountOf` links it to
 the tenants it administers. An account is not a tenant.
+
+> Superseded in v0.6 by §10: `xb:controls` and `xb:accountOf` are deprecated.
+> Control is the non-functional `xb:controlledBy`, and an account's tenant roles
+> are `xb:AccountMembership` rows.
 
 ### Classification and honest state
 
@@ -240,3 +259,305 @@ directory is a SHACL violation, not a display preference.
 Entries are deduplicated by DID, never by entry key: the same agent appears
 under `agy` and `xibalba.agy` today, and a roster keyed by name would list it
 twice.
+
+## 10. Subject, identity, principal and instance (v0.6)
+
+Section 9 put five different questions into one graph. v0.6 separates them and
+forbids inferring one from another:
+
+| Question | Class |
+|---|---|
+| who is the durable actor? | `xb:Subject` |
+| what proves it right now? | `xb:Identity` |
+| where does it serve? | `xb:FleetMembership` → `xb:Tenant` |
+| under whose authority? | `xb:Principal` |
+| what is running? | `xb:AgentInstance` |
+
+### Subject and credential
+
+- `xb:Subject` is a durable actor, not derived from key material. `xb:Agent`,
+  `xb:Person`, `xb:Organization` and `xb:ServiceAccount` are subjects.
+- `xb:Identity` is a *credential*: `xb:hasSubject` (functional),
+  `xb:identityDid` (functional), `xb:didClass`, `xb:keyAlgorithm`,
+  `xb:publicKeyFingerprint`, and validity (`xb:validUntil`, `xb:revokedAt`).
+- `xb:activeIdentity` is exactly one per subject, and `xb:currentDid` on the
+  agent mirrors the active credential's DID. Rotation appends an identity and
+  revokes the old one; history is never rewritten.
+- A key DID (`did:integrity:<hex>`) is a credential pointer, never promoted to
+  a subject. `xb:DidClassSubject` / `xb:DidClassKey` alias the old names for one
+  release.
+
+### Principal, control and delegation
+
+- `xb:Principal` is the authority holder: a person, an organization, or a
+  service account.
+- `xb:controlledBy` is deliberately **not functional**: a shared platform agent
+  and an endpoint-owned agent can both be named, and jointly governed agents may
+  name both.
+- `xb:actsFor` is delegation, asserted only with an unexpired
+  `xb:AuthorityGrant` whose tenant matches the membership.
+
+### Instance is not identity
+
+- `xb:AgentInstance` is one running process of a harness on one host:
+  `xb:instanceOf` exactly one durable agent, `xb:runsOn` exactly one host, at
+  most one `xb:deploymentScope`.
+- It is `owl:disjointWith xb:Agent`. Many instances can realize one agent (the
+  same `shield.local` on two machines), and an agent can move hosts without
+  changing identity.
+
+### Account and workspace
+
+- `xb:Account` is a login and `xb:represents` exactly one `xb:Principal`. It is
+  not the principal and not the tenant.
+- `xb:AccountMembership` scopes a role to a tenant (`membershipAccount`,
+  `membershipTenant`, `membershipRole`).
+- `xb:Workspace` is an optional grouping *inside* one tenant and can only narrow
+  it (`workspaceOf`).
+
+### Invariants (enforced by `subject-identity` and `account-principal` shapes)
+
+1. `xb:currentDid` equals the active identity's `xb:identityDid`.
+2. A revoked or expired credential is never the active identity.
+3. `xb:didClass` matches the DID form: `did:integrity:agent:` is a subject;
+   anything else is a key pointer.
+4. An instance names exactly one agent and exactly one host.
+5. An account represents exactly one principal and is never typed as a tenant.
+6. An account membership names an account, a tenant and a role.
+
+### Migration and deprecations
+
+`xb:did`, `xb:withinTenant`, `xb:controls`, `xb:accountOf`,
+`xb:ownedByOperator` and `xb:Operator` are deprecated with one release of
+overlap. `xb:FleetMembership` is the only agent-to-tenant relation, an account's
+tenant roles are `xb:AccountMembership`, and an operator is `xb:OperatorRole`,
+not an identity class.
+
+Module: `xibalba_ontology/ontology/identity_v06.ttl`, merged into the same `xb:`
+graph by `load_graph()`.
+
+---
+
+## 10. Tenant scope and agent identity, reimagined (v0.6 proposal)
+
+Section 9 answers "whose fleet is this?" It does so by putting five different
+questions in one graph: who the actor is, what credential proves it, where it
+serves, who controls it, and what is running. Three concrete defects follow:
+
+- `xb:controls` is functional and ranges over a human `xb:Operator`. A shared
+  cloud service is controlled by an organization, and a jointly governed agent
+  may have two controllers. Neither is expressible.
+- `xb:runsOn` and `xb:deploymentScope` sit on the durable agent. A logical agent
+  can have many instances (cloud replicas) or move hosts; a process property is
+  being asserted of an identity.
+- `xb:withinTenant` duplicates `xb:FleetMembership`. Two sources for the same
+  fact is exactly the drift the fleet projection exists to prevent.
+
+The proposal below keeps section 9's evidence (the local control plane fields,
+the DID forms, the honest liveness states) and separates the questions.
+
+### 10.1 Five questions, five nodes
+
+| Question | Node | Relation |
+|---|---|---|
+| Who is the durable actor? | `xb:Subject` | `xb:hasSubject` |
+| What credential proves it now? | `xb:Identity` | `xb:activeIdentity`, `xb:identityDid` |
+| Where does it serve? | `xb:Tenant` | `xb:FleetMembership` |
+| Under whose authority? | `xb:Principal` | `xb:controlledBy`, `xb:actsFor` |
+| What is running? | `xb:AgentInstance` | `xb:instanceOf`, `xb:runsOn` |
+
+**Independence rule:** no relation may be inferred from another. Membership is
+not control. Control is not delegation. An instance is not an identity.
+
+### 10.2 Scope chain
+
+```text
+xb:Organization              legal and billing entity
+  └─ xb:Tenant              authorization and data boundary
+       └─ xb:Workspace      optional operational grouping
+            └─ xb:MemoryNamespace   data partition
+                 └─ xb:MemoryRecord
+```
+
+- `xb:Tenant` is the only hard authorization boundary. A workspace narrows it;
+  it never widens it.
+- A namespace is owned by exactly one tenant (`xb:ownedBy`), optionally bound to
+  one workspace (`xb:workspaceOf`) and one agent (`xb:boundAgent`).
+- A record names exactly one namespace (`xb:inNamespace`). Its tenant is
+  **derived** from the namespace, never independently asserted. SHACL: the
+  record's `xb:ownedBy` must equal the namespace's `xb:ownedBy`.
+- Cross-tenant reads require an `xb:MemoryShare`. There is no query that joins
+  across tenants without one.
+
+### 10.3 Identity is a subject plus a credential
+
+```text
+xb:Subject                    durable; not derived from a key
+  xb:Person
+  xb:Organization
+  xb:ServiceAccount
+  xb:SoftwareAgent
+    xb:Agent
+  xb:Device
+
+xb:Identity                  key-bearing credential
+  xb:identityDid             functional
+  xb:didClass                DidClassSubject | DidClassKey
+  xb:keyAlgorithm
+  xb:publicKeyFingerprint
+  xb:validFrom / xb:validUntil / xb:revokedAt
+
+xb:Account                   authenticated login (Auth0 sub)
+  xb:represents              exactly one xb:Principal
+```
+
+- A DID belongs to a **credential**, not to a person. `xb:identityDid` lives on
+  `xb:Identity`; `xb:Agent` keeps `xb:currentDid` as a functional convenience,
+  and SHACL requires it to equal the active identity's DID. `xb:did` on Agent is
+  deprecated after one release.
+- A subject may hold many identities over time. `xb:activeIdentity` is
+  functional; `xb:hasIdentity` is not. Rotation appends a new identity and
+  revokes the old one; history is never rewritten.
+- `xb:didClass` describes the DID form, not the trustworthiness of the agent.
+  `DidClassKey` is displayed as non-rotatable and is never promoted to a subject.
+- `xb:Account` is a login, not a principal and not a tenant. It represents
+  exactly one principal and may hold memberships in many tenants.
+- `xb:Principal` is the authority-holding entity: `Person | Organization |
+  ServiceAccount`. `Operator` is a **role** a person holds in a tenant
+  (`xb:OperatorRole`), not a separate identity class.
+
+### 10.4 Account principal and operator
+
+| v0.5 | v0.6 |
+|---|---|
+| `xb:Operator rdfs:subClassOf xb:HumanAgent` | `xb:Person` + `xb:AccountMembership` with `xb:OperatorRole` |
+| `xb:Account --xb:accountOf--> xb:Tenant` | `xb:AccountMembership` (account, tenant, role, state) |
+| `xb:Account --xb:ownedByOperator--> xb:Operator` | `xb:Account --xb:represents--> xb:Principal` |
+
+An account is how someone signs in. A principal is who they act for. A role is
+what they may do in one tenant. Keeping these three separate is what stops
+"agents associated with my account" from meaning "agents I do not own".
+
+### 10.5 Membership, control and delegation are independent
+
+```text
+xb:Principal <--xb:controlledBy-- xb:Agent        (many; person or org)
+xb:Principal <--xb:actsFor------ xb:Agent        (many; requires grant)
+xb:Agent --xb:FleetMembership--> xb:Tenant        (many)
+```
+
+- `xb:controlledBy` is **not functional**. A shared cloud agent is controlled by
+  the platform organization; a local enforcer by the endpoint owner; a jointly
+  governed agent may name both. Each edge carries `xb:assertedBy`.
+- `xb:actsFor` is delegation. It is asserted only with an unexpired
+  `xb:AuthorityGrant` whose tenant matches the membership.
+- `xb:FleetMembership` is the only agent↔tenant relation. `xb:withinTenant` is
+  deprecated and must not be asserted.
+- A `xb:SharedCloud` agent is a member of every tenant it serves, but does not
+  thereby act for those tenants' users. Acting requires a grant.
+
+### 10.6 Instances and execution
+
+```text
+xb:AgentInstance
+  xb:instanceOf       -> xb:Agent       functional
+  xb:runsOn           -> xb:Host        functional per instance
+  xb:deploymentScope  -> DedicatedLocal | SharedCloud
+  xb:startedAt / xb:endedAt
+
+xb:AgentSession --xb:hostedOn--> xb:AgentInstance
+xb:AgentRun --xb:inSession--> xb:AgentSession
+xb:OtelSpan --xb:inRun--> xb:AgentRun
+```
+
+`xb:runsOn` and `xb:deploymentScope` move from `xb:Agent` to `xb:AgentInstance`.
+An agent is a logical actor; an instance is a process. A shared service has many
+instances; a laptop enforcer has one.
+
+### 10.7 Namespace scope and containment
+
+```text
+xb:NamespaceScope
+  xb:NamespaceAgentPrivate     only the bound agent
+  xb:NamespaceWorkspace       agents in the workspace
+  xb:NamespaceTenant          agents in the tenant
+  xb:NamespaceSharedExternal  named recipients through a share
+  xb:NamespacePublic          published deliberately
+```
+
+| Namespace scope | Effective record visibility | Required evidence |
+|---|---|---|
+| AgentPrivate | private | bound agent only |
+| Workspace | namespace | workspace membership |
+| Tenant | tenant | tenant membership |
+| SharedExternal | shared | unexpired `xb:MemoryShare` |
+| Public | public | `xb:PublicationRecord` |
+
+- A record's `xb:visibilityScope` is **derived** from its namespace and grants.
+  An agent may not self-assert `shared` or `public`.
+- `xb:MemoryShare` names one memory or one namespace, one recipient (tenant or
+  agent), one grantor, a purpose, and a mandatory expiry.
+- Sharing never moves or copies data and never widens the recipient's tenant
+  boundary.
+
+### 10.8 Invariants (SHACL)
+
+1. `xb:currentDid` functional; `xb:didClass` exactly one per identity.
+2. `xb:activeIdentity` exactly one per agent, unexpired and unrevoked.
+3. `xb:FleetMembership` unique per (agent, tenant); `xb:assertedBy` required.
+4. Every `xb:controlledBy` edge carries `xb:assertedBy`; none is inferred from
+   membership.
+5. `xb:actsFor` requires a matching unexpired `xb:AuthorityGrant`.
+6. `xb:MemoryRecord` exactly one `xb:inNamespace`; `xb:ownedBy` equals the
+   namespace's owner.
+7. `xb:NamespaceSharedExternal` requires at least one unexpired `xb:MemoryShare`.
+8. `xb:NamespacePublic` requires `xb:PublicationRecord`; public memory is
+   discouraged (see 10.12).
+9. `xb:OtelSpan` is never an `xb:ActionProposal`.
+10. `xb:Synthetic` agents are labelled and excluded from operator-fleet queries.
+
+### 10.9 Query contracts
+
+| Query | Bound to | Answers |
+|---|---|---|
+| `account-fleet.rq` | account's tenant memberships | which agents serve my tenants |
+| `operator-fleet.rq` | principal | which agents I control |
+| `agent-namespaces.rq` | agent | which namespaces I may write |
+| `memory-readable-by.rq` | agent | which records I may read |
+
+Never use one query to answer another's question.
+
+### 10.10 Migration from v0.5
+
+| v0.5 | v0.6 |
+|---|---|
+| `xb:withinTenant` on Agent | deprecated; backfill from `FleetMembership`, then remove |
+| `xb:controls` (functional, Operator) | `xb:controlledBy` (many, Principal) |
+| `xb:Operator` class | `xb:Person` + `xb:OperatorRole` |
+| `xb:Account --xb:accountOf--> Tenant` | `xb:AccountMembership` with role |
+| `xb:runsOn` on Agent | move to `xb:AgentInstance` |
+| `xb:deploymentScope` on Agent | move to `xb:AgentInstance` |
+| `xb:SubjectId` / `xb:LegacyKeyId` | `xb:DidClassSubject` / `xb:DidClassKey` |
+| `xb:did` on Agent | `xb:identityDid` on Identity; `xb:currentDid` on Agent |
+
+### 10.11 TTL delta
+
+- New module `scope.ttl` imported by `integrity-core.ttl`: Subject/Principal,
+  Identity, Account, AccountMembership, Workspace, AgentInstance, NamespaceScope,
+  Role and the properties above.
+- New shapes `scope-identity.shacl.ttl` and `namespace-scope.shacl.ttl`.
+- Query changes: replace `operator-fleet.rq`, add `agent-namespaces.rq` and
+  `memory-readable-by.rq`.
+- Version bump to 0.6.0; v0.5 terms remain as deprecated aliases for one
+  release.
+
+### 10.12 Open decisions
+
+1. **Workspace now or later?** Recommended now, as optional: it is the only
+   place a team can share without exposing a whole tenant.
+2. **Is a tenant one customer organization or one environment?** Recommended:
+   customer organization. Environments are separate databases or clusters.
+3. **Does public memory exist?** Recommended no: publish derived artifacts,
+   never raw memory.
+4. **Joint control?** Recommended yes, with `xb:assertedBy` on every controller
+   edge.

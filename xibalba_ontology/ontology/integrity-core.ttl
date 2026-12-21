@@ -24,7 +24,7 @@
     dcterms:title "Integrity Protocol Core Ontology" ;
     dcterms:description "Canonical vocabulary for Integrity Protocol agent surfaces. Probabilistic reasoning inside, deterministic constraints outside." ;
     dcterms:created "2026-12-14"^^xsd:date ;
-    owl:versionInfo "0.5.0" ;
+    owl:versionInfo "0.6.0" ;
     owl:imports <https://ontology.xibalba.solutions/imports> ,
         <https://ontology.xibalba.solutions/memory> ,
         <https://ontology.xibalba.solutions/telemetry> ;
@@ -82,7 +82,7 @@ xb:did a owl:DatatypeProperty, owl:FunctionalProperty ;
     rdfs:comment "Exactly one per agent. Two forms coexist: the durable v2 subject did:integrity:agent:<26 base32 chars> (not derived from a key, survives rotation) and the legacy v1 key-derived did:integrity:<64 hex chars>. Functional because two DIDs for one agent is the root cause of fleet divergence." .
 
 xb:didClass a owl:ObjectProperty, owl:FunctionalProperty ;
-    rdfs:domain xb:Agent ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:Agent xb:Identity ) ] ;
     rdfs:range xb:DidClass ;
     rdfs:label "DID class" ;
     rdfs:comment "Which trust model the agent's DID belongs to. A legacy key DID is displayed as non-rotatable, never silently promoted to a subject." .
@@ -408,7 +408,7 @@ xb:Host a owl:Class ;
     rdfs:comment "An endpoint machine (workstation, kiosk, a clinician's device, the cloud node) that software agents run on. A host is not an agent and carries no DID of its own." .
 
 xb:runsOn a owl:ObjectProperty, owl:FunctionalProperty ;
-    rdfs:domain xb:SoftwareAgent ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:SoftwareAgent xb:AgentInstance ) ] ;
     rdfs:range xb:Host ;
     rdfs:label "runs on" ;
     rdfs:comment "The single host this agent instance runs on. A dedicated per-device enforcer runs on exactly one endpoint host; its keypair is generated there and never copied to another host." .
@@ -424,7 +424,7 @@ xb:DeploymentScope a owl:Class ;
     rdfs:comment "Whether an agent instance is dedicated to one endpoint/tenant or shared across tenants. Derived display facts (one membership in many tenants) must agree with this declared scope." .
 
 xb:deploymentScope a owl:ObjectProperty, owl:FunctionalProperty ;
-    rdfs:domain xb:Agent ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:Agent xb:AgentInstance ) ] ;
     rdfs:range xb:DeploymentScope ;
     rdfs:label "deployment scope" .
 
@@ -660,18 +660,18 @@ xb:grantTenant a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:comment "Grants never cross a tenant boundary, whatever their action class." .
 
 xb:validFrom a owl:DatatypeProperty, owl:FunctionalProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:AuthorityGrant xb:BitemporalInterval ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:AuthorityGrant xb:BitemporalInterval xb:Identity ) ] ;
     rdfs:range xsd:dateTime ;
     rdfs:label "valid from" .
 
 xb:validUntil a owl:DatatypeProperty, owl:FunctionalProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:AuthorityGrant xb:BitemporalInterval ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:AuthorityGrant xb:BitemporalInterval xb:Identity ) ] ;
     rdfs:range xsd:dateTime ;
     rdfs:label "valid until" ;
     rdfs:comment "Mandatory: a grant with no expiry is a permanent capability, which is never what a delegation meant." .
 
 xb:revokedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
-    rdfs:domain xb:AuthorityGrant ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:AuthorityGrant xb:Identity ) ] ;
     rdfs:range xsd:dateTime ;
     rdfs:label "revoked at" .
 

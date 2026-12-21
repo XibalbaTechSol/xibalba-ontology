@@ -130,16 +130,16 @@ def test_operator_fleet_separates_control_from_membership():
     from xibalba_ontology.namespaces import XBI
 
     graph = fx.new_graph()
-    operator = XBI["operator/jacob"]
-    graph.add((operator, RDF.type, XB.Operator))
+    principal = XBI["principal/jacob"]
+    graph.add((principal, RDF.type, XB.Principal))
     controlled = fx.add_agent(graph, did=fx.SUBJECT_DID, name="xibalba.agy")
-    graph.add((operator, XB.controls, controlled))
+    graph.add((controlled, XB.controlledBy, principal))
     fx.add_membership(graph, key="m1", agent_node=controlled, asserted_by="local-control-plane")
     # Serves the same tenant but is not controlled by this operator.
     shared = fx.add_agent(graph, did=fx.OTHER_DID, name="shield.cloud.v2")
     fx.add_membership(graph, key="m2", agent_node=shared, asserted_by="shield-store")
 
-    rows = list(graph.query(load_query("operator-fleet"), initBindings={Variable("operator"): operator}))
+    rows = list(graph.query(load_query("operator-fleet"), initBindings={Variable("principal"): principal}))
     assert len(rows) == 1
     assert str(rows[0].did) == fx.SUBJECT_DID
     assert str(rows[0].assertedBy) == "local-control-plane"

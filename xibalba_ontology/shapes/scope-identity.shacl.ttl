@@ -1,0 +1,155 @@
+@prefix xb:   <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# ---------------------------------------------------------------------------
+# Gate -- subject and credential.
+#
+# A durable agent has one subject and one active credential, the current DID
+# mirrors the credential, and a revoked credential is never active. A key DID
+# is displayed as a key DID; it is never promoted to a subject.
+# ---------------------------------------------------------------------------
+
+xb:SubjectIdentityShape a sh:NodeShape ;
+    sh:targetClass xb:Agent ;
+    sh:name "Subject identity" ;
+    sh:description "One subject, one active credential, and a current DID that mirrors it." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:hasSubject ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:Subject ;
+        sh:nodeKind sh:IRI ;
+        sh:message "An agent has exactly one durable subject." ;
+    ] ;
+    sh:property [
+        sh:path xb:activeIdentity ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:Identity ;
+        sh:nodeKind sh:IRI ;
+        sh:message "An agent has exactly one active identity." ;
+    ] ;
+    sh:property [
+        sh:path xb:currentDid ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "An agent states exactly one current DID." ;
+    ] ;
+
+    sh:sparql [
+        sh:message "currentDid must equal the active identity's identityDid." ;
+        sh:severity sh:Violation ;
+        sh:select """
+            PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+            SELECT $this ?value WHERE {
+                $this xb:currentDid ?value ; xb:activeIdentity ?id .
+                ?id xb:identityDid ?credentialDid .
+                FILTER ( str(?value) != str(?credentialDid) )
+            }
+        """ ;
+    ] ;
+
+    sh:sparql [
+        sh:message "A revoked or expired credential cannot be the active identity." ;
+        sh:severity sh:Violation ;
+        sh:select """
+            PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+            SELECT $this ?value WHERE {
+                $this xb:activeIdentity ?id .
+                { ?id xb:revokedAt ?value }
+                UNION
+                { ?id xb:validUntil ?value . FILTER ( ?value < NOW() ) }
+            }
+        """ ;
+    ] ;
+
+    sh:sparql [
+        sh:message "DID class must match the DID form: did:integrity:agent: is a subject, anything else is a key pointer." ;
+        sh:severity sh:Violation ;
+        sh:select """
+            PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+            SELECT $this ?value WHERE {
+                $this xb:activeIdentity ?id .
+                ?id xb:identityDid ?value ; xb:didClass ?cls .
+                FILTER (
+                    ( STRSTARTS ( str(?value), "did:integrity:agent:" ) && ?cls NOT IN ( xb:SubjectId, xb:DidClassSubject ) )
+                    ||
+                    ( ! STRSTARTS ( str(?value), "did:integrity:agent:" ) && ?cls NOT IN ( xb:LegacyKeyId, xb:DidClassKey ) )
+                )
+            }
+        """ ;
+    ] .
+
+# ---------------------------------------------------------------------------
+# Gate -- instance is not identity.
+# ---------------------------------------------------------------------------
+
+xb:AgentInstanceShape a sh:NodeShape ;
+    sh:targetClass xb:AgentInstance ;
+    sh:name "Agent instance" ;
+    sh:description "A running instance names the durable agent it realizes and the host it runs on." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:instanceOf ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:Agent ;
+        sh:nodeKind sh:IRI ;
+        sh:message "An instance realizes exactly one durable agent." ;
+    ] ;
+    sh:property [
+        sh:path xb:runsOn ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:Host ;
+        sh:nodeKind sh:IRI ;
+        sh:message "An instance runs on exactly one host." ;
+    ] ;
+    sh:property [
+        sh:path xb:deploymentScope ;
+        sh:maxCount 1 ;
+        sh:class xb:DeploymentScope ;
+        sh:message "An instance has at most one deployment scope." ;
+    ] .
+# ---------------------------------------------------------------------------
+# Gate -- account is a login, not a principal and not a tenant.
+# ---------------------------------------------------------------------------
+
+xb:AccountPrincipalShape a sh:NodeShape ;
+    sh:targetClass xb:Account ;
+    sh:name "Account principal" ;
+    sh:description "An authenticated account represents exactly one principal and is never itself a tenant." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:represents ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:Principal ;
+        sh:nodeKind sh:IRI ;
+        sh:message "An account represents exactly one principal." ;
+    ] ;
+    sh:property [
+        sh:path xb:ownedByOperator ;
+        sh:maxCount 0 ;
+        sh:message "Deprecated in v0.6: an account represents a principal, it is not owned by an operator identity." ;
+    ] ;
+    sh:not [ sh:class xb:Tenant ] .
+
+xb:AccountMembershipShape a sh:NodeShape ;
+    sh:targetClass xb:AccountMembership ;
+    sh:name "Account membership" ;
+    sh:description "A role is scoped to one account in one tenant." ;
+    sh:severity sh:Violation ;
+
+    sh:property [ sh:path xb:membershipAccount ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Account ] ;
+    sh:property [ sh:path xb:membershipTenant ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Tenant ] ;
+    sh:property [ sh:path xb:membershipRole ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:OperatorRole ] .
+
+xb:WorkspaceShape a sh:NodeShape ;
+    sh:targetClass xb:Workspace ;
+    sh:name "Workspace" ;
+    sh:description "A workspace narrows exactly one tenant." ;
+    sh:severity sh:Violation ;
+
+    sh:property [ sh:path xb:workspaceOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Tenant ] .

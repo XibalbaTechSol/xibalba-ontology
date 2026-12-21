@@ -1,0 +1,70 @@
+@prefix xb:   <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+
+# ---------------------------------------------------------------------------
+# Gate -- namespace containment (§10.2 / §10.7 / §10.8 invariants 6-8).
+# ---------------------------------------------------------------------------
+
+xb:MemoryRecordNamespaceShape a sh:NodeShape ;
+    sh:targetClass xb:MemoryRecord ;
+    sh:name "Memory record namespace" ;
+    sh:description "A record names one namespace and inherits that namespace's tenant." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:inNamespace ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:MemoryNamespace ;
+        sh:nodeKind sh:IRI ;
+        sh:message "A memory record belongs to exactly one namespace." ;
+    ] ;
+    sh:sparql [
+        sh:message "A memory record's tenant must equal its namespace's tenant; it is derived, never independently asserted." ;
+        sh:severity sh:Violation ;
+        sh:select """
+            PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+            SELECT $this ?value WHERE {
+                $this xb:inNamespace ?ns ; xb:ownedBy ?value .
+                ?ns xb:ownedBy ?owner .
+                FILTER ( ?value != ?owner )
+            }
+        """ ;
+    ] .
+
+xb:NamespaceScopeShape a sh:NodeShape ;
+    sh:targetClass xb:MemoryNamespace ;
+    sh:name "Namespace scope" ;
+    sh:description "Scope determines who may read; sharing and publication need evidence." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:ownedBy ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:Tenant ;
+    ] ;
+    sh:sparql [
+        sh:message "A shared-external namespace requires at least one unexpired MemoryShare." ;
+        sh:severity sh:Violation ;
+        sh:select """
+            PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+            SELECT $this WHERE {
+                $this xb:namespaceScope xb:NamespaceSharedExternal .
+                FILTER NOT EXISTS {
+                    ?share a xb:MemoryShare ; xb:sharedMemory ?m ; xb:shareExpiresAt ?exp .
+                    ?m xb:inNamespace $this .
+                    FILTER ( ?exp > NOW() )
+                }
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        sh:message "A public namespace requires a PublicationRecord; raw memory is not published directly." ;
+        sh:severity sh:Violation ;
+        sh:select """
+            PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+            SELECT $this WHERE {
+                $this xb:namespaceScope xb:NamespacePublic .
+                FILTER NOT EXISTS { $this xb:namespacePublication ?pub }
+            }
+        """ ;
+    ] .

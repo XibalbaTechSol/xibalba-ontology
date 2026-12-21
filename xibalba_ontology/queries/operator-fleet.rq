@@ -1,35 +1,37 @@
-# SELECT -- the agents one operator controls, wherever they serve.
+# SELECT -- the agents one principal controls, wherever they serve.
 #
-# Placeholder: $operator (IRI, e.g. https://ontology.xibalba.solutions/instances#operator/<operator_id>)
-#
-# xb:controls is the authority relation (key custody / ownership record), not
-# a membership. The same agent can therefore appear here for its one operator
-# while appearing in several tenants' account-fleet results. Conversely, an
-# agent that serves this operator's tenant but is controlled by someone else
-# (a shared cloud service) is absent here -- which is the whole point of
-# keeping the two queries separate.
-#
-# Service placements are attached from memberships, if any, so one row per
-# (agent, tenant) and an agent with no membership still appears once with
-# unbound tenant fields.
+# Placeholder: $principal (IRI). v0.6 replaced the functional
+# operator->controls edge with a non-functional agent->principal relation.
+# Control is not membership and not delegation; synthetic agents are excluded.
 
 PREFIX xb: <https://ontology.xibalba.solutions/ns#>
 
-SELECT ?did ?didClass ?displayName ?handle ?harness ?role ?synthetic
-       ?scope ?host ?hostName ?tenant ?state ?assertedBy
+SELECT ?did ?didClass ?displayName ?harness ?role ?scope ?host ?hostName
+       ?tenant ?state ?assertedBy
 WHERE {
-    $operator xb:controls ?agent .
-    ?agent xb:did ?did .
-    OPTIONAL { ?agent xb:didClass ?didClass }
+    ?agent xb:controlledBy $principal .
+    FILTER NOT EXISTS { ?agent xb:synthetic true }
+    OPTIONAL { ?agent xb:currentDid ?currentDid }
+    OPTIONAL {
+        ?agent xb:activeIdentity ?identity .
+        OPTIONAL { ?identity xb:identityDid ?identityDid }
+        OPTIONAL { ?identity xb:didClass ?identityClass }
+    }
+    # v0.5 deprecated aliases, kept for one release.
+    OPTIONAL { ?agent xb:did ?legacyDid }
+    OPTIONAL { ?agent xb:didClass ?legacyClass }
+    BIND ( COALESCE ( ?currentDid, ?identityDid, ?legacyDid ) AS ?did )
+    BIND ( COALESCE ( ?identityClass, ?legacyClass ) AS ?didClass )
     OPTIONAL { ?agent xb:displayName ?displayName }
-    OPTIONAL { ?agent xb:handle ?handle }
     OPTIONAL { ?agent xb:harness ?harness }
     OPTIONAL { ?agent xb:agentRole ?role }
-    OPTIONAL { ?agent xb:synthetic ?synthetic }
-    OPTIONAL { ?agent xb:deploymentScope ?scope }
     OPTIONAL {
-        ?agent xb:runsOn ?host .
-        OPTIONAL { ?host xb:hostName ?hostName }
+        ?instance xb:instanceOf ?agent .
+        OPTIONAL { ?instance xb:deploymentScope ?scope }
+        OPTIONAL {
+            ?instance xb:runsOn ?host .
+            OPTIONAL { ?host xb:hostName ?hostName }
+        }
     }
     OPTIONAL {
         ?membership a xb:FleetMembership ;
