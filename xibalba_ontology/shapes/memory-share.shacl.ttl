@@ -1,0 +1,55 @@
+@prefix xb:   <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# ---------------------------------------------------------------------------
+# Gate -- memory share.
+#
+# A share is a capability. It names one memory, one recipient, one grantor,
+# a purpose, and a mandatory expiry. No expiry means no share.
+# ---------------------------------------------------------------------------
+
+xb:MemoryShareShape a sh:NodeShape ;
+    sh:targetClass xb:MemoryShare ;
+    sh:name "Memory share" ;
+    sh:description "An expiring, purpose-bound grant of read access to one memory record." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:sharedMemory ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class xb:MemoryRecord ;
+        sh:message "A share names exactly one memory record." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:shareRecipient ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "A share names exactly one recipient (tenant or agent)." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:shareGrantedBy ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "A share records exactly one grantor." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:sharePurpose ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:minLength 8 ;
+        sh:message "A share states its purpose." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:shareExpiresAt ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "A share must expire; an open-ended share is a permanent capability." ;
+    ] .

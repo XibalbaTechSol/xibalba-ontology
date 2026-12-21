@@ -1,0 +1,81 @@
+@prefix xb:   <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# ---------------------------------------------------------------------------
+# Gate -- memory record.
+#
+# Enforces the five axes are present and singular. It deliberately does not
+# close the shape: memory records carry type-specific properties (episode
+# participants, procedure bodies, term definitions) that each subtype owns.
+# ---------------------------------------------------------------------------
+
+xb:MemoryRecordShape a sh:NodeShape ;
+    sh:targetClass xb:MemoryRecord ;
+    sh:name "Memory record" ;
+    sh:description "A durable memory has one warrant, one lifecycle state, one visibility scope, one owner, and one namespace." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:epistemicClass ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class xb:EpistemicClass ;
+        sh:message "A memory record carries exactly one epistemic class." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:lifecycleStatus ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class xb:LifecycleStatus ;
+        sh:message "A memory record carries exactly one lifecycle status." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:visibilityScope ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class xb:VisibilityScope ;
+        sh:message "A memory record carries exactly one visibility scope." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:inNamespace ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class xb:MemoryNamespace ;
+        sh:message "A memory record belongs to exactly one namespace." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:ownedBy ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class xb:Tenant ;
+        sh:message "A memory record is owned by exactly one tenant." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:contentHash ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^[0-9a-f]{64}$" ;
+        sh:message "Content hash must be a sha256 hex digest." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:hasBitemporalInterval ;
+        sh:maxCount 1 ;
+        sh:class xb:BitemporalInterval ;
+        sh:message "A memory record has at most one bitemporal interval." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:supersededBy ;
+        sh:maxCount 1 ;
+        sh:class xb:MemoryRecord ;
+        sh:message "A memory record is superseded by at most one record." ;
+    ] .

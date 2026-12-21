@@ -1,0 +1,157 @@
+@prefix xb:     <https://ontology.xibalba.solutions/ns#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+# ---------------------------------------------------------------------------
+# Integrity Protocol Telemetry Ontology
+#
+# The execution trace model: Session -> Run -> Step, matching the MongoDB
+# Atlas Agent Engine trace hierarchy and the OTel span model. It deliberately
+# separates evidence from telemetry:
+#
+#   xb:ExecutionSpan  a signed, intent-bound activity -- evidence
+#   xb:OtelSpan       an observability span with untrusted attributes
+#
+# An OTel span may correlate with an execution span, but it is never a
+# substitute for one, and its attributes are never authorization inputs.
+# ---------------------------------------------------------------------------
+
+<https://ontology.xibalba.solutions/telemetry> a owl:Ontology ;
+    dcterms:title "Integrity Protocol Telemetry Ontology" ;
+    dcterms:description "Agent session, run, step, and OTel span vocabulary, with the step kinds the inference loop records." ;
+    owl:versionInfo "0.4.0" ;
+    owl:imports <https://ontology.xibalba.solutions/imports> .
+
+# ---------------------------------------------------------------------------
+# Evidence span vs telemetry span
+# ---------------------------------------------------------------------------
+
+xb:ExecutionSpan a owl:Class ;
+    owl:equivalentClass xb:Span ;
+    rdfs:label "Execution span" ;
+    rdfs:comment "Preferred name for xb:Span: one signed runtime execution bound to an agent identity, with an intent hash and a policy decision." .
+
+xb:OtelSpan a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    owl:disjointWith xb:ActionProposal ;
+    rdfs:label "OTel span" ;
+    rdfs:comment "One observability span. Its attributes are untrusted input: they may describe an action but never authorize one." .
+
+xb:correlatesWith a owl:ObjectProperty ;
+    rdfs:domain xb:OtelSpan ;
+    rdfs:range xb:ExecutionSpan ;
+    rdfs:label "correlates with" ;
+    rdfs:comment "Links telemetry to the signed execution span it observed. Correlation is not equivalence." .
+
+# ---------------------------------------------------------------------------
+# Session -> Run -> Step
+# ---------------------------------------------------------------------------
+
+xb:AgentSession a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Agent session" ;
+    rdfs:comment "A conversation thread with a stable session id. Contains one or more runs." .
+
+xb:AgentRun a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Agent run" ;
+    rdfs:comment "One execution turn within a session. Contains steps." .
+
+xb:Turn a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Turn" ;
+    rdfs:comment "One recorded conversational turn: role, content hash, and ordering within a session. Short-term memory." .
+
+xb:hasRun a owl:ObjectProperty ;
+    rdfs:domain xb:AgentSession ;
+    rdfs:range xb:AgentRun ;
+    rdfs:label "has run" .
+
+xb:hasStep a owl:ObjectProperty ;
+    rdfs:domain xb:AgentRun ;
+    rdfs:range xb:OtelSpan ;
+    rdfs:label "has step" .
+
+xb:inSession a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:AgentRun xb:Turn ) ] ;
+    rdfs:range xb:AgentSession ;
+    rdfs:label "in session" .
+
+xb:turnIndex a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Turn ;
+    rdfs:range xsd:nonNegativeInteger ;
+    rdfs:label "turn index" .
+
+xb:turnRole a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Turn ;
+    rdfs:range xsd:string ;
+    rdfs:label "turn role" ;
+    rdfs:comment "user | assistant | tool | system, following the OTel GenAI conventions." .
+
+xb:parentTurn a owl:ObjectProperty ;
+    rdfs:domain xb:Turn ;
+    rdfs:range xb:Turn ;
+    rdfs:label "parent turn" .
+
+# ---------------------------------------------------------------------------
+# Step kinds -- the inference loop as recorded operations
+# ---------------------------------------------------------------------------
+
+xb:StepKind a owl:Class ;
+    rdfs:label "Step kind" ;
+    rdfs:comment "What one recorded step did. Mirrors the Agent Engine trace kinds so external traces and Cortex spans join on one enum." .
+
+xb:stepKind a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:OtelSpan ;
+    rdfs:range xb:StepKind ;
+    rdfs:label "step kind" .
+
+xb:LlmStep a owl:NamedIndividual, xb:StepKind ;
+    rdfs:label "LLM" .
+
+xb:ToolStep a owl:NamedIndividual, xb:StepKind ;
+    rdfs:label "Tool" .
+
+xb:MemoryStep a owl:NamedIndividual, xb:StepKind ;
+    rdfs:label "Memory" ;
+    rdfs:comment "A read from or write to the memory store." .
+
+xb:GuardrailStep a owl:NamedIndividual, xb:StepKind ;
+    rdfs:label "Guardrail" .
+
+xb:PolicyStep a owl:NamedIndividual, xb:StepKind ;
+    rdfs:label "Policy check" .
+
+xb:A2AStep a owl:NamedIndividual, xb:StepKind ;
+    rdfs:label "Agent-to-agent" .
+
+xb:GraphStep a owl:NamedIndividual, xb:StepKind ;
+    rdfs:label "Graph node" ;
+    rdfs:comment "Routing or control-flow node that is not another kind." .
+
+xb:HumanReviewStep a owl:NamedIndividual, xb:StepKind ;
+    rdfs:label "Human review" ;
+    rdfs:comment "A pause waiting for a person's decision." .
+
+# ---------------------------------------------------------------------------
+# Span identity and timing
+# ---------------------------------------------------------------------------
+
+xb:traceId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:OtelSpan ;
+    rdfs:range xsd:string ;
+    rdfs:label "trace id" .
+
+xb:spanId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:OtelSpan ;
+    rdfs:range xsd:string ;
+    rdfs:label "span id" .
+
+xb:parentSpanId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:OtelSpan ;
+    rdfs:range xsd:string ;
+    rdfs:label "parent span id" .

@@ -24,8 +24,10 @@
     dcterms:title "Integrity Protocol Core Ontology" ;
     dcterms:description "Canonical vocabulary for Integrity Protocol agent surfaces. Probabilistic reasoning inside, deterministic constraints outside." ;
     dcterms:created "2026-12-14"^^xsd:date ;
-    owl:versionInfo "0.3.0" ;
-    owl:imports <https://ontology.xibalba.solutions/imports> ;
+    owl:versionInfo "0.4.0" ;
+    owl:imports <https://ontology.xibalba.solutions/imports> ,
+        <https://ontology.xibalba.solutions/memory> ,
+        <https://ontology.xibalba.solutions/telemetry> ;
     rdfs:seeAlso <https://github.com/XibalbaTechSol/integrity-core> ;
     rdfs:seeAlso <https://github.com/XibalbaTechSol/xibalba-ontology> .
 
@@ -188,12 +190,12 @@ xb:MemoryDocument a owl:Class ;
     rdfs:comment "A single stored memory. Every write should carry provenance back to the span that produced it." .
 
 xb:inNamespace a owl:ObjectProperty ;
-    rdfs:domain xb:MemoryDocument ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:MemoryDocument xb:MemoryRecord xb:MemorySource ) ] ;
     rdfs:range xb:MemoryNamespace ;
     rdfs:label "in namespace" .
 
 xb:ownedBy a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:MemoryNamespace xb:MemoryDocument ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:MemoryNamespace xb:MemoryDocument xb:MemoryRecord xb:MemorySource ) ] ;
     rdfs:range xb:Tenant ;
     rdfs:label "owned by" .
 
@@ -521,12 +523,12 @@ xb:grantTenant a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:comment "Grants never cross a tenant boundary, whatever their action class." .
 
 xb:validFrom a owl:DatatypeProperty, owl:FunctionalProperty ;
-    rdfs:domain xb:AuthorityGrant ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:AuthorityGrant xb:BitemporalInterval ) ] ;
     rdfs:range xsd:dateTime ;
     rdfs:label "valid from" .
 
 xb:validUntil a owl:DatatypeProperty, owl:FunctionalProperty ;
-    rdfs:domain xb:AuthorityGrant ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:AuthorityGrant xb:BitemporalInterval ) ] ;
     rdfs:range xsd:dateTime ;
     rdfs:label "valid until" ;
     rdfs:comment "Mandatory: a grant with no expiry is a permanent capability, which is never what a delegation meant." .
@@ -535,3 +537,33 @@ xb:revokedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
     rdfs:domain xb:AuthorityGrant ;
     rdfs:range xsd:dateTime ;
     rdfs:label "revoked at" .
+
+# ---------------------------------------------------------------------------
+# State-name aliases (v0.4)
+#
+# Bare state names collide as the vocabulary grows. Canonical form is
+# <StateClass><Value>; the old individuals remain as deprecated aliases for
+# one release so existing consumers keep working.
+# ---------------------------------------------------------------------------
+
+xb:AnchorStateAnchored a owl:NamedIndividual, xb:AnchorState ;
+    rdfs:label "anchor state anchored" .
+xb:AnchorStatePending a owl:NamedIndividual, xb:AnchorState ;
+    rdfs:label "anchor state pending" .
+xb:AnchorStateFailed a owl:NamedIndividual, xb:AnchorState ;
+    rdfs:label "anchor state failed" .
+
+xb:Anchored owl:sameAs xb:AnchorStateAnchored ; owl:deprecated true .
+xb:Pending owl:sameAs xb:AnchorStatePending ; owl:deprecated true .
+xb:Failed owl:sameAs xb:AnchorStateFailed ; owl:deprecated true .
+
+xb:RegistrationStateRegistered a owl:NamedIndividual, xb:RegistrationState ;
+    rdfs:label "registration state registered" .
+xb:RegistrationStatePendingVerification a owl:NamedIndividual, xb:RegistrationState ;
+    rdfs:label "registration state pending verification" .
+xb:RegistrationStateExpired a owl:NamedIndividual, xb:RegistrationState ;
+    rdfs:label "registration state expired" .
+
+xb:Registered owl:sameAs xb:RegistrationStateRegistered ; owl:deprecated true .
+xb:PendingVerification owl:sameAs xb:RegistrationStatePendingVerification ; owl:deprecated true .
+xb:Expired owl:sameAs xb:RegistrationStateExpired ; owl:deprecated true .

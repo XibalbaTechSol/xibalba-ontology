@@ -1,0 +1,72 @@
+@prefix xb:   <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+
+# ---------------------------------------------------------------------------
+# Gate -- OTel span.
+#
+# Telemetry is not authorization. This shape requires the trace identity and
+# step kind, and explicitly refuses a node that is also an action proposal:
+# attributes observed from a runtime can never be the thing that authorizes it.
+# ---------------------------------------------------------------------------
+
+xb:OtelSpanShape a sh:NodeShape ;
+    sh:targetClass xb:OtelSpan ;
+    sh:name "OTel span" ;
+    sh:description "An observability span carries trace identity, a step kind, and timing -- never authority." ;
+    sh:severity sh:Violation ;
+
+    sh:not [
+        sh:class xb:ActionProposal ;
+        sh:message "An OTel span cannot also be an action proposal; telemetry never authorizes." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:traceId ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^[0-9a-f]{32}$" ;
+        sh:message "trace id must be 32 lowercase hex characters." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:spanId ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^[0-9a-f]{16}$" ;
+        sh:message "span id must be 16 lowercase hex characters." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:parentSpanId ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^[0-9a-f]{16}$" ;
+        sh:message "parent span id, when present, must be 16 lowercase hex characters." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:stepKind ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class xb:StepKind ;
+        sh:message "An OTel span records exactly one step kind." ;
+    ] ;
+
+    sh:property [
+        sh:path prov:startedAtTime ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "An OTel span records exactly one start time." ;
+    ] ;
+
+    sh:property [
+        sh:path prov:endedAtTime ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "An OTel span records at most one end time." ;
+    ] .

@@ -1,0 +1,537 @@
+@prefix xb:     <https://ontology.xibalba.solutions/ns#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix foaf:   <http://xmlns.com/foaf/0.1/> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix odrl:   <http://www.w3.org/ns/odrl/2/> .
+@prefix schema: <https://schema.org/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix vs:     <http://www.w3.org/2003/06/sw-vocab-status/ns#> .
+
+# ---------------------------------------------------------------------------
+# Integrity Protocol Core Ontology
+#
+# Scoped deliberately: this models only what an agent can actually do in the
+# protocol today -- register, execute signed spans, produce receipts, write
+# memory, report telemetry, be scored, and be governed by a policy pack.
+# It is not an upper ontology and makes no claim to universality.
+# ---------------------------------------------------------------------------
+
+<https://ontology.xibalba.solutions/integrity-core> a owl:Ontology ;
+    dcterms:title "Integrity Protocol Core Ontology" ;
+    dcterms:description "Canonical vocabulary for Integrity Protocol agent surfaces. Probabilistic reasoning inside, deterministic constraints outside." ;
+    dcterms:created "2026-12-14"^^xsd:date ;
+    owl:versionInfo "0.3.0" ;
+    owl:imports <https://ontology.xibalba.solutions/imports> ;
+    rdfs:seeAlso <https://github.com/XibalbaTechSol/integrity-core> ;
+    rdfs:seeAlso <https://github.com/XibalbaTechSol/xibalba-ontology> .
+
+# ---------------------------------------------------------------------------
+# Actors
+# ---------------------------------------------------------------------------
+
+xb:Agent a owl:Class ;
+    rdfs:subClassOf prov:Agent, foaf:Agent ;
+    rdfs:label "Agent" ;
+    rdfs:comment "Any actor that can be registered in the fleet: a person, an autonomous runtime, or a device acting on a person's behalf. Superset of every surface-local notion (Cortex namespace owner, Shield device, Console account, oracle DID holder)." ;
+    vs:term_status "testing" .
+
+xb:HumanAgent a owl:Class ;
+    rdfs:subClassOf xb:Agent, foaf:Person, prov:Person ;
+    owl:disjointWith xb:SoftwareAgent ;
+    rdfs:label "Human agent" ;
+    rdfs:comment "A natural person. Disjoint from software agents so that a contradictory assertion (a tool typed as a human) is detected by the reasoner before any tool executes." .
+
+xb:SoftwareAgent a owl:Class ;
+    rdfs:subClassOf xb:Agent, prov:SoftwareAgent ;
+    rdfs:label "Software agent" ;
+    rdfs:comment "An autonomous runtime: an LLM agent loop, a worker, a scheduler." .
+
+xb:Device a owl:Class ;
+    rdfs:subClassOf xb:SoftwareAgent ;
+    rdfs:label "Device" ;
+    rdfs:comment "A telemetry shipper acting on behalf of a human, e.g. the workstation shipper authenticated with a per-device token." .
+
+xb:Organization a owl:Class ;
+    rdfs:subClassOf foaf:Organization, prov:Organization ;
+    rdfs:label "Organization" .
+
+xb:Tenant a owl:Class ;
+    rdfs:subClassOf xb:Organization ;
+    rdfs:label "Tenant" ;
+    rdfs:comment "The authorization and data boundary. Every agent, span, receipt, namespace, and memory document belongs to exactly one tenant." .
+
+# ---------------------------------------------------------------------------
+# Identity
+# ---------------------------------------------------------------------------
+
+xb:Identity a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Cryptographic identity" ;
+    rdfs:comment "The key-bearing identity of an agent. Tier 0 is did:integrity:<hex-sha256-fingerprint> with an Ed25519 or hybrid post-quantum keypair signing RFC 8785 canonical JSON intents." .
+
+xb:did a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Agent ;
+    rdfs:range xsd:string ;
+    rdfs:label "decentralized identifier" ;
+    rdfs:comment "Exactly one per agent: did:integrity:<64 lowercase hex chars>. Functional because two DIDs for one agent is the root cause of fleet divergence." .
+
+xb:hasIdentity a owl:ObjectProperty ;
+    rdfs:domain xb:Agent ;
+    rdfs:range xb:Identity ;
+    rdfs:label "has identity" .
+
+xb:displayName a owl:DatatypeProperty ;
+    rdfs:domain xb:Agent ;
+    rdfs:range xsd:string ;
+    rdfs:label "display name" .
+
+xb:withinTenant a owl:ObjectProperty ;
+    rdfs:domain xb:Agent ;
+    rdfs:range xb:Tenant ;
+    rdfs:label "within tenant" .
+
+# ---------------------------------------------------------------------------
+# Execution: spans and receipts
+# ---------------------------------------------------------------------------
+
+xb:Span a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Execution span" ;
+    rdfs:comment "One signed runtime execution span emitted by an agent, bound to its cryptographic identity. Validated with a closed shape so unknown predicates cannot leak between services." .
+
+xb:signature a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:Span xb:Receipt xb:ActionProposal ) ] ;
+    rdfs:range xsd:string ;
+    rdfs:label "signature" ;
+    rdfs:comment "Base64-encoded Ed25519 (or hybrid) signature over the canonical payload." .
+
+xb:intentHash a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:Span xb:ActionProposal ) ] ;
+    rdfs:range xsd:string ;
+    rdfs:label "intent hash" ;
+    rdfs:comment "sha256 hex digest of the RFC 8785 canonical JSON intent vector evaluated by BCC before execution." .
+
+xb:issuedAt a owl:DatatypeProperty ;
+    rdfs:domain xb:Agent ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "issued at" .
+
+xb:Receipt a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Bilateral receipt" ;
+    rdfs:comment "Dual-witness evidence produced by an execution and committed in a verifiable Merkle batch to the anchoring layer." .
+
+xb:merkleLeafIndex a owl:DatatypeProperty ;
+    rdfs:domain xb:Receipt ;
+    rdfs:range xsd:nonNegativeInteger ;
+    rdfs:label "merkle leaf index" .
+
+xb:anchorTxHash a owl:DatatypeProperty ;
+    rdfs:domain xb:Receipt ;
+    rdfs:range xsd:string ;
+    rdfs:label "anchor transaction hash" ;
+    rdfs:comment "0x-prefixed 32-byte hash of the anchoring transaction, present only when anchorState is xb:Anchored." .
+
+xb:anchorState a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Receipt ;
+    rdfs:range xb:AnchorState ;
+    rdfs:label "anchor state" .
+
+xb:AnchorState a owl:Class ;
+    rdfs:label "Anchor state" .
+
+xb:Anchored a owl:NamedIndividual, xb:AnchorState ;
+    rdfs:label "anchored" .
+
+xb:Pending a owl:NamedIndividual, xb:AnchorState ;
+    rdfs:label "pending" ;
+    rdfs:comment "Receipt is signed and stored but its Merkle batch is not yet committed." .
+
+xb:Failed a owl:NamedIndividual, xb:AnchorState ;
+    rdfs:label "failed" .
+
+# ---------------------------------------------------------------------------
+# Governance: BCC policy packs
+# ---------------------------------------------------------------------------
+
+xb:PolicyPack a owl:Class ;
+    rdfs:subClassOf odrl:Policy ;
+    rdfs:label "Policy pack" ;
+    rdfs:comment "A Bounded Context Constraint pack evaluated deterministically before external effects. Correspondence: integrity-core packs/base, packs/bcc, packs/hipaa." .
+
+xb:governedBy a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:Span xb:Encounter xb:ActionProposal ) ] ;
+    rdfs:range xb:PolicyPack ;
+    rdfs:label "governed by" ;
+    owl:inverseOf xb:governs .
+
+xb:governs a owl:ObjectProperty ;
+    rdfs:domain xb:PolicyPack ;
+    rdfs:range owl:Thing ;
+    rdfs:label "governs" .
+
+# ---------------------------------------------------------------------------
+# Memory
+# ---------------------------------------------------------------------------
+
+xb:MemoryNamespace a owl:Class ;
+    rdfs:label "Memory namespace" ;
+    rdfs:comment "A Cortex memory partition (agent-hermes, xibalba.fleet, ...). Namespaces are tenants' data, not agents; one agent may write many namespaces." .
+
+xb:MemoryDocument a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Memory document" ;
+    rdfs:comment "A single stored memory. Every write should carry provenance back to the span that produced it." .
+
+xb:inNamespace a owl:ObjectProperty ;
+    rdfs:domain xb:MemoryDocument ;
+    rdfs:range xb:MemoryNamespace ;
+    rdfs:label "in namespace" .
+
+xb:ownedBy a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:MemoryNamespace xb:MemoryDocument ) ] ;
+    rdfs:range xb:Tenant ;
+    rdfs:label "owned by" .
+
+# ---------------------------------------------------------------------------
+# Fleet membership (reified relation)
+# ---------------------------------------------------------------------------
+
+xb:FleetMembership a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Fleet membership" ;
+    rdfs:comment "The reified relation between an agent and a tenant, carrying registration state and timestamps. Reification lets the relation hold attributes -- state, enrolledAt, lastSeenAt -- so fleet listings are queries over one canonical projection instead of four ad-hoc filters." .
+
+xb:memberAgent a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:FleetMembership ;
+    rdfs:range xb:Agent ;
+    rdfs:label "member agent" .
+
+xb:memberOf a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:FleetMembership ;
+    rdfs:range xb:Tenant ;
+    rdfs:label "member of" .
+
+xb:registrationState a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:FleetMembership ;
+    rdfs:range xb:RegistrationState ;
+    rdfs:label "registration state" .
+
+xb:RegistrationState a owl:Class ;
+    rdfs:label "Registration state" .
+
+xb:Registered a owl:NamedIndividual, xb:RegistrationState ;
+    rdfs:label "registered" .
+
+xb:PendingVerification a owl:NamedIndividual, xb:RegistrationState ;
+    rdfs:label "pending verification" ;
+    rdfs:comment "Enrollment claim recorded locally but not yet verified against the cloud gateway." .
+
+xb:Expired a owl:NamedIndividual, xb:RegistrationState ;
+    rdfs:label "expired" .
+
+xb:enrolledAt a owl:DatatypeProperty ;
+    rdfs:domain xb:FleetMembership ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "enrolled at" .
+
+xb:lastSeenAt a owl:DatatypeProperty ;
+    rdfs:domain xb:FleetMembership ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "last seen at" .
+
+xb:observedOn a owl:DatatypeProperty ;
+    rdfs:domain xb:FleetMembership ;
+    rdfs:range xsd:string ;
+    rdfs:label "observed on surface" ;
+    rdfs:comment "Which surface reported this membership (shield, cortex, console, oracle). Used by fleet-parity.rq to prove the projection is identical everywhere." .
+
+# ---------------------------------------------------------------------------
+# Placement & deployment scope (account fleet projection)
+#
+# "Agents associated with my account" is a query, not a UI list: the agents
+# holding a FleetMembership in the signed-in account's tenant. Placement says
+# WHICH endpoint each agent runs on -- Shield is a device security platform,
+# so a local enforcer is minted on, and bound to, one endpoint device, while
+# the cloud adjudicator is one shared agent serving every enrolled endpoint.
+# xb:Device above is the telemetry shipper software; xb:Host is the machine
+# itself. Conflating them is how a PC's enforcer key ended up inheritable by
+# another endpoint's agent.
+# ---------------------------------------------------------------------------
+
+xb:Host a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Host" ;
+    rdfs:comment "An endpoint machine (workstation, kiosk, a clinician's device, the cloud node) that software agents run on. A host is not an agent and carries no DID of its own." .
+
+xb:runsOn a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:SoftwareAgent ;
+    rdfs:range xb:Host ;
+    rdfs:label "runs on" ;
+    rdfs:comment "The single host this agent instance runs on. A dedicated per-device enforcer runs on exactly one endpoint host; its keypair is generated there and never copied to another host." .
+
+xb:hostName a owl:DatatypeProperty ;
+    rdfs:domain xb:Host ;
+    rdfs:range xsd:string ;
+    rdfs:label "host name" ;
+    rdfs:comment "Operator-facing label for a host (e.g. xibalba-workstation, nurse-rachel-endpoint). Display only; identity comes from the membership and binding, never from this label." .
+
+xb:DeploymentScope a owl:Class ;
+    rdfs:label "Deployment scope" ;
+    rdfs:comment "Whether an agent instance is dedicated to one endpoint/tenant or shared across tenants. Derived display facts (one membership in many tenants) must agree with this declared scope." .
+
+xb:deploymentScope a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Agent ;
+    rdfs:range xb:DeploymentScope ;
+    rdfs:label "deployment scope" .
+
+xb:DedicatedLocal a owl:NamedIndividual, xb:DeploymentScope ;
+    rdfs:label "dedicated local" ;
+    rdfs:comment "One instance on one endpoint host under one tenant (e.g. shield.local.pc on this workstation, shield.local.rachel on Nurse Rachel's device). In-path enforcement lives here and is never proxied." .
+
+xb:SharedCloud a owl:NamedIndividual, xb:DeploymentScope ;
+    rdfs:label "shared cloud" ;
+    rdfs:comment "One fleet-wide instance serving every enrolled tenant/endpoint (shield.cloud). Sharing the adjudicator does not share enforcement, identity, or evidence: it holds a FleetMembership in each tenant it serves and appears once per tenant fleet." .
+
+# ---------------------------------------------------------------------------
+# Autonomous Integrity Score
+# ---------------------------------------------------------------------------
+
+xb:AisScore a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Autonomous Integrity Score" ;
+    rdfs:comment "Multiplicative zero-tolerance score: AIS = 1000 * (prod S_i ^ w_i) ^ (1 / sum w) with S_i in [0,1] and AIS in [0,1000]. A zero in any dimension collapses AIS to zero." .
+
+xb:groundingScore a owl:DatatypeProperty ;
+    rdfs:domain xb:AisScore ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "grounding score" .
+
+xb:complianceScore a owl:DatatypeProperty ;
+    rdfs:domain xb:AisScore ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "compliance score" .
+
+xb:sacrificeScore a owl:DatatypeProperty ;
+    rdfs:domain xb:AisScore ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "sacrifice score" .
+
+xb:entropyScore a owl:DatatypeProperty ;
+    rdfs:domain xb:AisScore ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "entropy score" .
+
+xb:ais a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AisScore ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "AIS" ;
+    rdfs:comment "Final score in [0,1000]." .
+
+xb:scoresAgent a owl:ObjectProperty ;
+    rdfs:domain xb:AisScore ;
+    rdfs:range xb:Agent ;
+    rdfs:label "scores agent" .
+
+# ---------------------------------------------------------------------------
+# Contact (shared landing-page forms)
+# ---------------------------------------------------------------------------
+
+xb:ContactSubmission a owl:Class ;
+    rdfs:subClassOf schema:Message ;
+    rdfs:label "Contact submission" ;
+    rdfs:comment "Payload of the unified landing-page contact form (Shield /api/shield/contact, Cortex /api/contact, Console /contact, pca-os /api/auth/contact)." .
+
+xb:senderName a owl:DatatypeProperty ;
+    rdfs:domain xb:ContactSubmission ;
+    rdfs:range xsd:string ;
+    rdfs:label "sender name" .
+
+xb:senderEmail a owl:DatatypeProperty ;
+    rdfs:domain xb:ContactSubmission ;
+    rdfs:range xsd:string ;
+    rdfs:label "sender email" .
+
+xb:senderOrganization a owl:DatatypeProperty ;
+    rdfs:domain xb:ContactSubmission ;
+    rdfs:range xsd:string ;
+    rdfs:label "sender organization" .
+
+xb:messageBody a owl:DatatypeProperty ;
+    rdfs:domain xb:ContactSubmission ;
+    rdfs:range xsd:string ;
+    rdfs:label "message body" .
+
+xb:receivedAt a owl:DatatypeProperty ;
+    rdfs:domain xb:ContactSubmission ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "received at" .
+
+# ---------------------------------------------------------------------------
+# Clinical (pca-os)
+# ---------------------------------------------------------------------------
+
+xb:Patient a owl:Class ;
+    rdfs:subClassOf foaf:Person ;
+    rdfs:label "Patient" .
+
+xb:Consent a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Consent" ;
+    rdfs:comment "A recorded consent basis. Encounters without an active consent must be rejected before persistence (HIPAA pack)." .
+
+xb:Encounter a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Care encounter" .
+
+xb:encounterPatient a owl:ObjectProperty ;
+    rdfs:domain xb:Encounter ;
+    rdfs:range xb:Patient ;
+    rdfs:label "encounter patient" .
+
+xb:consentBasis a owl:ObjectProperty ;
+    rdfs:domain xb:Encounter ;
+    rdfs:range xb:Consent ;
+    rdfs:label "consent basis" .
+
+# ---------------------------------------------------------------------------
+# Authority and the pre-execution action gate
+#
+# Primitive #3 of the specification: "may it act, and for whom". The gate is
+# deterministic and runs before any side effect -- a proposal is a claim, a
+# grant is a permission, and a control zone is a ceiling. None of the three is
+# an agent's own assertion of what it may do; that is the whole point.
+# ---------------------------------------------------------------------------
+
+xb:ActionProposal a owl:Class ;
+    rdfs:subClassOf prov:Plan ;
+    rdfs:label "Action proposal" ;
+    rdfs:comment "A tool call the agent wants to make, projected into the graph BEFORE execution. This is the PreToolUse payload: one agent, one action class, one target, one intent hash. Proposing is not acting." ;
+    vs:term_status "testing" .
+
+xb:proposedBy a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ActionProposal ;
+    rdfs:range xb:Agent ;
+    rdfs:label "proposed by" ;
+    rdfs:comment "Exactly one agent per proposal. An unattributed proposal cannot be authorized, only denied." .
+
+xb:proposalActionClass a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ActionProposal ;
+    rdfs:range xb:ActionClass ;
+    rdfs:label "proposal action class" .
+
+xb:targetEntity a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ActionProposal ;
+    rdfs:range owl:Thing ;
+    rdfs:label "target entity" ;
+    rdfs:comment "The single object the action would mutate or read (an order, a patient, a namespace). Cardinality is one so a proposal cannot widen its blast radius by listing several." .
+
+xb:requiresHumanApproval a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ActionProposal ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "requires human approval" ;
+    rdfs:comment "Mandatory true on xb:Escalate proposals: asking a person is the one action class that must never be silenced." .
+
+xb:ActionClass a owl:Class ;
+    rdfs:label "Action class" ;
+    rdfs:comment "Ordered consequence classes, aligned with bcc_middleware's AIS zone table: read < draft < execute < escalate. Ordering lives in xb:actionRank so a query compares ranks instead of enumerating pairs." .
+
+xb:actionRank a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ActionClass ;
+    rdfs:range xsd:nonNegativeInteger ;
+    rdfs:label "action rank" .
+
+xb:Read a owl:NamedIndividual, xb:ActionClass ;
+    rdfs:label "read" ;
+    xb:actionRank "0"^^xsd:nonNegativeInteger .
+
+xb:Draft a owl:NamedIndividual, xb:ActionClass ;
+    rdfs:label "draft" ;
+    rdfs:comment "Produces a proposal or artifact but changes no committed state." ;
+    xb:actionRank "1"^^xsd:nonNegativeInteger .
+
+xb:Execute a owl:NamedIndividual, xb:ActionClass ;
+    rdfs:label "execute" ;
+    rdfs:comment "The default for anything not explicitly reviewed as a lower class, matching the middleware's fail-toward-restriction default." ;
+    xb:actionRank "2"^^xsd:nonNegativeInteger .
+
+xb:Escalate a owl:NamedIndividual, xb:ActionClass ;
+    rdfs:label "escalate" ;
+    rdfs:comment "Hands the decision to a human. Permitted in every control zone: a demoted agent must still be able to ask a person." ;
+    xb:actionRank "3"^^xsd:nonNegativeInteger .
+
+xb:ControlZone a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Control zone" ;
+    rdfs:comment "The oracle-computed green / yellow / red zone derived from AIS. The zone caps the action class an agent may take unsupervised; it is never self-reported by the agent." .
+
+xb:hasControlZone a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Agent ;
+    rdfs:range xb:ControlZone ;
+    rdfs:label "has control zone" .
+
+xb:zoneCeiling a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ControlZone ;
+    rdfs:range xb:ActionClass ;
+    rdfs:label "zone ceiling" ;
+    rdfs:comment "The highest action rank the zone allows without interruption. Escalate is exempt by query, not by ceiling." .
+
+xb:GreenZone a owl:NamedIndividual, xb:ControlZone ;
+    rdfs:label "green" ;
+    xb:zoneCeiling xb:Execute .
+
+xb:YellowZone a owl:NamedIndividual, xb:ControlZone ;
+    rdfs:label "yellow" ;
+    xb:zoneCeiling xb:Draft .
+
+xb:RedZone a owl:NamedIndividual, xb:ControlZone ;
+    rdfs:label "red" ;
+    xb:zoneCeiling xb:Read .
+
+xb:AuthorityGrant a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Authority grant" ;
+    rdfs:comment "A delegated permission: a principal grants an agent an action class within one tenant, until a stated time. Revocation is a timestamp, never a deletion -- deleting the grant would delete the evidence that it once existed." .
+
+xb:grantedBy a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AuthorityGrant ;
+    rdfs:range [ a owl:Class ; owl:unionOf ( xb:Agent xb:Organization ) ] ;
+    rdfs:label "granted by" ;
+    rdfs:comment "The delegating principal: a person, or the organization that owns the data boundary." .
+
+xb:grantedTo a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AuthorityGrant ;
+    rdfs:range xb:Agent ;
+    rdfs:label "granted to" .
+
+xb:grantsActionClass a owl:ObjectProperty ;
+    rdfs:domain xb:AuthorityGrant ;
+    rdfs:range xb:ActionClass ;
+    rdfs:label "grants action class" ;
+    rdfs:comment "Grants every class at or below this rank. Escalate is granted explicitly, not by rank, because it is the human hand-off." .
+
+xb:grantTenant a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AuthorityGrant ;
+    rdfs:range xb:Tenant ;
+    rdfs:label "grant tenant" ;
+    rdfs:comment "Grants never cross a tenant boundary, whatever their action class." .
+
+xb:validFrom a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AuthorityGrant ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "valid from" .
+
+xb:validUntil a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AuthorityGrant ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "valid until" ;
+    rdfs:comment "Mandatory: a grant with no expiry is a permanent capability, which is never what a delegation meant." .
+
+xb:revokedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AuthorityGrant ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "revoked at" .
