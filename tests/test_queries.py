@@ -98,8 +98,54 @@ def test_every_shipped_query_parses():
         "receipt-anchored",
         "fleet-parity",
         "account-fleet",
+        "operator-fleet",
     ):
         prepareQuery(load_query(name))
+
+
+def test_account_fleet_returns_evidence_and_identity_columns():
+    graph = fx.fleet_graph()
+    rows = list(graph.query(load_query("account-fleet"), initBindings={Variable("tenant"): fx.tenant()}))
+    assert len(rows) == 1
+    row = rows[0]
+    assert str(row.did) == fx.DID
+    assert str(row.assertedBy) == "shield-store"
+    assert str(row.state).endswith("Registered")
+
+
+def test_account_fleet_excludes_agent_without_membership_in_tenant():
+    graph = fx.new_graph()
+    member = fx.add_agent(graph, name="member")
+    fx.add_membership(graph, key="m1", agent_node=member)
+    fx.add_agent(graph, did=fx.OTHER_DID, name="someone-elses")
+
+    rows = list(graph.query(load_query("account-fleet"), initBindings={Variable("tenant"): fx.tenant()}))
+    assert [str(r.did) for r in rows] == [fx.DID]
+
+
+def test_operator_fleet_separates_control_from_membership():
+    from rdflib import URIRef
+    from rdflib.namespace import RDF
+
+    from xibalba_ontology.namespaces import XBI
+
+    graph = fx.new_graph()
+    operator = XBI["operator/jacob"]
+    graph.add((operator, RDF.type, XB.Operator))
+    controlled = fx.add_agent(graph, did=fx.SUBJECT_DID, name="xibalba.agy")
+    graph.add((operator, XB.controls, controlled))
+    fx.add_membership(graph, key="m1", agent_node=controlled, asserted_by="local-control-plane")
+    # Serves the same tenant but is not controlled by this operator.
+    shared = fx.add_agent(graph, did=fx.OTHER_DID, name="shield.cloud.v2")
+    fx.add_membership(graph, key="m2", agent_node=shared, asserted_by="shield-store")
+
+    rows = list(graph.query(load_query("operator-fleet"), initBindings={Variable("operator"): operator}))
+    assert len(rows) == 1
+    assert str(rows[0].did) == fx.SUBJECT_DID
+    assert str(rows[0].assertedBy) == "local-control-plane"
+
+    account_rows = list(graph.query(load_query("account-fleet"), initBindings={Variable("tenant"): fx.tenant()}))
+    assert {str(r.did) for r in account_rows} == {fx.SUBJECT_DID, fx.OTHER_DID}
 
 
 def _authorized_graph(*, granted=XB.Execute, proposed=XB.Execute, **grant_kwargs):

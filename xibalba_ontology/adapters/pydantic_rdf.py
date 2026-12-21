@@ -17,6 +17,16 @@ from ..namespaces import PROV, XBI, XB, bind_all
 
 _MISSING = object()
 
+#: Canonical evidence source for each UI surface. Kept beside the adapter so a
+#: new surface cannot silently project memberships with no provenance.
+_SURFACE_EVIDENCE = {
+    "shield": "shield-store",
+    "cortex": "cortex-roster",
+    "console": "userapi-ownership",
+    "oracle": "oracle-directory",
+    "local": "local-control-plane",
+}
+
 
 def _unwrap(payload: Any) -> Any:
     """Accept pydantic models, dataclasses, or plain mappings."""
@@ -175,15 +185,20 @@ def membership_to_graph(
     tenant: Any,
     surface: str,
     state: Any = None,
+    asserted_by: str | None = None,
 ) -> Graph:
     """Project a fleet listing from one surface into ``xb:FleetMembership`` nodes.
 
     Run this per surface, then load all surfaces into one graph: duplicates and
     missing agents become visible as SHACL violations instead of UI disagreement.
+    ``asserted_by`` names the evidence source; it defaults to the canonical
+    source for the surface, because a membership without a source is
+    indistinguishable from a hardcoded roster row.
     """
     graph = Graph()
     bind_all(graph)
     tenant_node = tenant_uri(tenant)
+    evidence = asserted_by or _SURFACE_EVIDENCE.get(surface, surface)
 
     for index, agent in enumerate(agents):
         agent_node = _add_agent(graph, agent, tenant)
@@ -193,6 +208,7 @@ def membership_to_graph(
         graph.add((membership, XB.memberAgent, agent_node))
         graph.add((membership, XB.memberOf, tenant_node))
         graph.add((membership, XB.observedOn, Literal(surface)))
+        graph.add((membership, XB.assertedBy, Literal(evidence)))
 
         raw_state = _get(agent, "registration_state", "registrationState", "state", default=state)
         state_node = {

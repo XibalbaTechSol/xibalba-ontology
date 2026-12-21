@@ -25,11 +25,20 @@ SH = Namespace("http://www.w3.org/ns/shacl#")
 DCTERMS = Namespace("http://purl.org/dc/terms/")
 
 ONTOLOGY_IRI = "https://ontology.xibalba.solutions/integrity-core"
-ONTOLOGY_VERSION = "0.4.0"
+ONTOLOGY_VERSION = "0.5.0"
 
-#: The only accepted identity form. Enforced in the TBox (functional property)
-#: and again in ``shapes/agent-registration`` (pattern).
-DID_PATTERN = r"^did:integrity:[0-9a-f]{64}$"
+#: The durable v2 subject identifier (128 random bits, base32). It is not
+#: derived from any key, so key rotation cannot change or orphan it.
+SUBJECT_DID_PATTERN = r"^did:integrity:agent:[a-z2-7]{26}$"
+
+#: The v1 key-derived identifier: sha256(public key) in hex. Still accepted,
+#: but reported honestly as non-rotatable rather than promoted to a subject.
+LEGACY_KEY_DID_PATTERN = r"^did:integrity:[0-9a-f]{64}$"
+
+#: Every accepted identity form. Enforced in the TBox (functional property)
+#: and again in ``shapes/agent-registration`` (pattern). One agent still has
+#: exactly one DID; the alternation is about which trust model that DID is.
+DID_PATTERN = r"^did:integrity:(agent:[a-z2-7]{26}|[0-9a-f]{64})$"
 
 #: Shapes shipped with this package, in validation order.
 SHAPE_NAMES: tuple[str, ...] = (

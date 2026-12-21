@@ -21,8 +21,8 @@ xb:AgentRegistrationShape a sh:NodeShape ;
         sh:minCount 1 ;
         sh:maxCount 1 ;
         sh:datatype xsd:string ;
-        sh:pattern "^did:integrity:[0-9a-f]{64}$" ;
-        sh:message "Agent must carry exactly one DID of the form did:integrity:<64 lowercase hex chars>." ;
+        sh:pattern "^did:integrity:(agent:[a-z2-7]{26}|[0-9a-f]{64})$" ;
+        sh:message "Agent must carry exactly one DID: did:integrity:agent:<26 base32> (subject) or did:integrity:<64 lowercase hex> (legacy key)." ;
     ] ;
 
     sh:property [
