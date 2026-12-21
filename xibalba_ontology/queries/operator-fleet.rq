@@ -11,11 +11,17 @@ SELECT ?did ?didClass ?displayName ?harness ?role ?scope ?host ?hostName
 WHERE {
     ?agent xb:controlledBy $principal .
     FILTER NOT EXISTS { ?agent xb:synthetic true }
+    OPTIONAL { ?agent xb:currentDid ?currentDid }
     OPTIONAL {
         ?agent xb:activeIdentity ?identity .
-        OPTIONAL { ?identity xb:identityDid ?did }
-        OPTIONAL { ?identity xb:didClass ?didClass }
+        OPTIONAL { ?identity xb:identityDid ?identityDid }
+        OPTIONAL { ?identity xb:didClass ?identityClass }
     }
+    # v0.5 deprecated aliases, kept for one release.
+    OPTIONAL { ?agent xb:did ?legacyDid }
+    OPTIONAL { ?agent xb:didClass ?legacyClass }
+    BIND ( COALESCE ( ?currentDid, ?identityDid, ?legacyDid ) AS ?did )
+    BIND ( COALESCE ( ?identityClass, ?legacyClass ) AS ?didClass )
     OPTIONAL { ?agent xb:displayName ?displayName }
     OPTIONAL { ?agent xb:harness ?harness }
     OPTIONAL { ?agent xb:agentRole ?role }
