@@ -59,6 +59,22 @@ xb:FleetMembershipShape a sh:NodeShape ;
         sh:message "A projection states which surface observed it." ;
     ] ;
 
+    sh:property [
+        sh:path xb:assertedBy ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:in ( "local-control-plane" "oracle-directory" "shield-store" "cortex-roster" "userapi-ownership" ) ;
+        sh:message "A projection states its evidence source, not just the UI surface." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:livenessState ;
+        sh:maxCount 1 ;
+        sh:class xb:LivenessState ;
+        sh:message "Liveness is at most one observed state; absence means unknown." ;
+    ] ;
+
     # Duplicate membership for the same (agent, tenant) pair is the exact bug
     # that produced diverging fleet lists across the four surfaces.
     sh:sparql [
@@ -71,6 +87,22 @@ xb:FleetMembershipShape a sh:NodeShape ;
                 ?other a xb:FleetMembership ; xb:memberAgent ?a ; xb:memberOf ?t .
                 FILTER ( ?other != $this )
                 BIND ( ?other AS ?value )
+            }
+        """ ;
+    ] ;
+
+    # A demo persona is not evidence of a registered agent. If a synthetic
+    # agent is asserted by the oracle directory, the projection is presenting
+    # a mock as real -- exactly what this repository exists to prevent.
+    sh:sparql [
+        sh:message "Synthetic agent asserted by the oracle directory: a demo persona cannot be projected as a registered fleet member." ;
+        sh:severity sh:Violation ;
+        sh:select """
+            PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+            SELECT $this ?value WHERE {
+                $this xb:memberAgent ?a ; xb:assertedBy "oracle-directory" .
+                ?a xb:synthetic true .
+                BIND ( ?a AS ?value )
             }
         """ ;
     ] .

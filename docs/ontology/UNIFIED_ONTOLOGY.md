@@ -1,8 +1,9 @@
 # Unified Agent Memory & Telemetry Ontology
 
-Version: 0.4.0
+Version: 0.5.0
 Namespace: `https://ontology.xibalba.solutions/ns#` (`xb:`)
-Status: canonical. Supersedes the memory and trace vocabulary in v0.3.0.
+Status: canonical. Supersedes the memory and trace vocabulary in v0.3.0 and
+extends v0.4.0 with the fleet/control axis (§9).
 
 ## 1. Why this document exists
 
@@ -169,3 +170,73 @@ boundaries are editorial, not semantic.
 The v0.3.0 single-file ontology is snapshotted at
 `docs/ontology/archive/integrity-core-v0.3.0.ttl`. It is outside the package
 ontology directory, so `load_graph()` never parses it.
+
+## 9. Fleet, account and control (v0.5)
+
+The memory axes above describe what an agent *knows*. This section describes
+who an agent *is* and whose authority it acts under, because the four UIs
+disagreed about exactly that.
+
+### Identity has two trust models, one slot
+
+| Form | Example | Meaning |
+|---|---|---|
+| `xb:SubjectId` | `did:integrity:agent:g6r7tjfcwabqa4wgt6w5gdgxtu` | durable logical agent; not derived from a key; survives rotation |
+| `xb:LegacyKeyId` | `did:integrity:<64 hex>` | v1 key pointer, `sha256(pubkey)`; cannot survive rotation |
+
+`xb:did` stays functional (one DID per agent). `xb:didClass` states which form
+it is, so a legacy identifier is displayed honestly instead of being promoted
+to a subject. Rejecting one form would reject half the real fleet.
+
+### Control is not membership
+
+```text
+xb:Operator --xb:controls--> xb:Agent --xb:withinTenant--> xb:Tenant
+                                  ^                             ^
+                                  |                             |
+                        xb:memberAgent                 xb:memberOf
+                                  \---- xb:FleetMembership ----/
+```
+
+- `xb:controls` answers "whose fleet is this?" and is functional per agent.
+- `xb:withinTenant` / `xb:memberOf` answer "where does it serve?" and are many.
+- A shared cloud agent (`xb:SharedCloud`) is a member of every tenant it
+  serves but is controlled by one operator.
+- `account-fleet.rq` is bound to a tenant; `operator-fleet.rq` is bound to an
+  operator. Neither query may be used to answer the other's question.
+
+`xb:Account` is the authenticated user identity; `xb:accountOf` links it to
+the tenants it administers. An account is not a tenant.
+
+### Classification and honest state
+
+| Property | Values | Rule |
+|---|---|---|
+| `xb:harness` | antigravity, claude code, codex, hermes, daemon, custom | how it runs |
+| `xb:agentRole` | orchestrator, engineering harness, endpoint enforcer, cloud reasoner, domain agent, quant agent | what it is for; grants nothing |
+| `xb:deploymentScope` | `DedicatedLocal`, `SharedCloud` | where it runs |
+| `xb:synthetic` | boolean | demo persona, never presented as real |
+| `xb:livenessState` | active, idle, enforcing, quarantined, unknown | observed only; absence is unknown |
+| `xb:assertedBy` | local-control-plane, oracle-directory, shield-store, cortex-roster, userapi-ownership | why this membership exists |
+
+`xb:assertedBy` is mandatory on every membership: a roster row without a
+source is indistinguishable from a hardcoded constant, which is how the
+console ended up showing stale DIDs. `xb:observedOn` names the UI surface;
+`xb:assertedBy` names the evidence. A synthetic agent asserted by the oracle
+directory is a SHACL violation, not a display preference.
+
+### Local control plane mapping
+
+| `~/.integrity/agents.json` field | RDF |
+|---|---|
+| entry key / `handle` | `xb:handle` (aliases collapse onto one DID) |
+| `did` | `xb:did` + `xb:didClass` |
+| `name` | `xb:displayName` |
+| `kind` | `xb:agentClass` |
+| `profile_root` | `xb:runsOn` → `xb:Host` |
+| `registered` / `oracle_registered` | membership `xb:registrationState` |
+| `erc8004_token_id` | stays outside the ontology (operational metadata) |
+
+Entries are deduplicated by DID, never by entry key: the same agent appears
+under `agy` and `xibalba.agy` today, and a roster keyed by name would list it
+twice.

@@ -24,7 +24,7 @@
     dcterms:title "Integrity Protocol Core Ontology" ;
     dcterms:description "Canonical vocabulary for Integrity Protocol agent surfaces. Probabilistic reasoning inside, deterministic constraints outside." ;
     dcterms:created "2026-12-14"^^xsd:date ;
-    owl:versionInfo "0.4.0" ;
+    owl:versionInfo "0.5.0" ;
     owl:imports <https://ontology.xibalba.solutions/imports> ,
         <https://ontology.xibalba.solutions/memory> ,
         <https://ontology.xibalba.solutions/telemetry> ;
@@ -79,7 +79,24 @@ xb:did a owl:DatatypeProperty, owl:FunctionalProperty ;
     rdfs:domain xb:Agent ;
     rdfs:range xsd:string ;
     rdfs:label "decentralized identifier" ;
-    rdfs:comment "Exactly one per agent: did:integrity:<64 lowercase hex chars>. Functional because two DIDs for one agent is the root cause of fleet divergence." .
+    rdfs:comment "Exactly one per agent. Two forms coexist: the durable v2 subject did:integrity:agent:<26 base32 chars> (not derived from a key, survives rotation) and the legacy v1 key-derived did:integrity:<64 hex chars>. Functional because two DIDs for one agent is the root cause of fleet divergence." .
+
+xb:didClass a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Agent ;
+    rdfs:range xb:DidClass ;
+    rdfs:label "DID class" ;
+    rdfs:comment "Which trust model the agent's DID belongs to. A legacy key DID is displayed as non-rotatable, never silently promoted to a subject." .
+
+xb:DidClass a owl:Class ;
+    rdfs:label "DID class" .
+
+xb:SubjectId a owl:NamedIndividual, xb:DidClass ;
+    rdfs:label "subject id" ;
+    rdfs:comment "Durable logical-agent identifier, did:integrity:agent:<26 base32>." .
+
+xb:LegacyKeyId a owl:NamedIndividual, xb:DidClass ;
+    rdfs:label "legacy key id" ;
+    rdfs:comment "Verification-key pointer, did:integrity:<64 hex>. Cannot survive key rotation." .
 
 xb:hasIdentity a owl:ObjectProperty ;
     rdfs:domain xb:Agent ;
@@ -94,7 +111,49 @@ xb:displayName a owl:DatatypeProperty ;
 xb:withinTenant a owl:ObjectProperty ;
     rdfs:domain xb:Agent ;
     rdfs:range xb:Tenant ;
-    rdfs:label "within tenant" .
+    rdfs:label "within tenant" ;
+    rdfs:comment "Where an agent serves. A shared agent may serve several tenants; this is not a statement about who controls it." .
+
+xb:handle a owl:DatatypeProperty ;
+    rdfs:domain xb:Agent ;
+    rdfs:range xsd:string ;
+    rdfs:label "XNS handle" ;
+    rdfs:comment "The claimed namespace handle (e.g. shield.cloud.v2). Display identity, not authorization." .
+
+# ---------------------------------------------------------------------------
+# Control: who answers for an agent
+#
+# Membership says where an agent serves; control says whose authority it acts
+# under. A shared cloud agent is a member of every tenant it serves but is
+# controlled by exactly one operator. Collapsing the two is how "agents
+# associated with my account" drifted into "agents I do not own".
+# ---------------------------------------------------------------------------
+
+xb:Operator a owl:Class ;
+    rdfs:subClassOf xb:HumanAgent ;
+    rdfs:label "Operator" ;
+    rdfs:comment "The accountable principal who controls a set of agents (the signed-in account owner). Organizations act through AuthorityGrant, not by being an Operator." .
+
+xb:controls a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Operator ;
+    rdfs:range xb:Agent ;
+    rdfs:label "controls" ;
+    rdfs:comment "Asserted only from real authority evidence: key material held under the operator's profiles, or an ownership record. Functional per agent: an agent under two operators is an identity defect, not a shared service (sharing is expressed by withinTenant memberships)." .
+
+xb:Account a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Account" ;
+    rdfs:comment "The authenticated user-API identity. An account administers one or more tenants; the account is not itself a tenant." .
+
+xb:accountOf a owl:ObjectProperty ;
+    rdfs:domain xb:Account ;
+    rdfs:range xb:Tenant ;
+    rdfs:label "account of" .
+
+xb:ownedByOperator a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Account ;
+    rdfs:range xb:Operator ;
+    rdfs:label "owned by operator" .
 
 # ---------------------------------------------------------------------------
 # Execution: spans and receipts
@@ -250,7 +309,85 @@ xb:observedOn a owl:DatatypeProperty ;
     rdfs:domain xb:FleetMembership ;
     rdfs:range xsd:string ;
     rdfs:label "observed on surface" ;
-    rdfs:comment "Which surface reported this membership (shield, cortex, console, oracle). Used by fleet-parity.rq to prove the projection is identical everywhere." .
+    rdfs:comment "Which surface reported this membership (shield, cortex, console, oracle, local). Used by fleet-parity.rq to prove the projection is identical everywhere." .
+
+xb:assertedBy a owl:DatatypeProperty ;
+    rdfs:domain xb:FleetMembership ;
+    rdfs:range xsd:string ;
+    rdfs:label "asserted by source" ;
+    rdfs:comment "Which authority produced this membership: local-control-plane, oracle-directory, shield-store, cortex-roster, or userapi-ownership. observedOn names the UI surface; assertedBy names the evidence, so a UI can say why an agent is listed." .
+
+xb:LivenessState a owl:Class ;
+    rdfs:label "Liveness state" .
+
+xb:livenessState a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:FleetMembership ;
+    rdfs:range xb:LivenessState ;
+    rdfs:label "liveness state" ;
+    rdfs:comment "Only ever an observed value. Absence means Unknown; no UI may derive Active from the mere existence of a membership." .
+
+xb:LivenessActive a owl:NamedIndividual, xb:LivenessState ;
+    rdfs:label "active" .
+
+xb:LivenessIdle a owl:NamedIndividual, xb:LivenessState ;
+    rdfs:label "idle" .
+
+xb:LivenessEnforcing a owl:NamedIndividual, xb:LivenessState ;
+    rdfs:label "enforcing" .
+
+xb:LivenessQuarantined a owl:NamedIndividual, xb:LivenessState ;
+    rdfs:label "quarantined" .
+
+xb:LivenessUnknown a owl:NamedIndividual, xb:LivenessState ;
+    rdfs:label "unknown" .
+
+# ---------------------------------------------------------------------------
+# Agent classification
+# ---------------------------------------------------------------------------
+
+xb:Harness a owl:Class ;
+    rdfs:label "Harness" ;
+    rdfs:comment "The runtime a software agent executes inside (the model/host loop), independent of what it does." .
+
+xb:harness a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Agent ;
+    rdfs:range xb:Harness ;
+    rdfs:label "harness" .
+
+xb:AntigravityHarness a owl:NamedIndividual, xb:Harness ; rdfs:label "antigravity" .
+xb:ClaudeCodeHarness a owl:NamedIndividual, xb:Harness ; rdfs:label "claude code" .
+xb:CodexHarness a owl:NamedIndividual, xb:Harness ; rdfs:label "codex" .
+xb:HermesHarness a owl:NamedIndividual, xb:Harness ; rdfs:label "hermes" .
+xb:DaemonHarness a owl:NamedIndividual, xb:Harness ; rdfs:label "daemon" .
+xb:CustomHarness a owl:NamedIndividual, xb:Harness ; rdfs:label "custom" .
+
+xb:AgentRole a owl:Class ;
+    rdfs:label "Agent role" ;
+    rdfs:comment "What the agent is for in the fleet. Descriptive only; it grants no authority (that is AuthorityGrant)." .
+
+xb:agentRole a owl:ObjectProperty ;
+    rdfs:domain xb:Agent ;
+    rdfs:range xb:AgentRole ;
+    rdfs:label "agent role" .
+
+xb:OrchestratorRole a owl:NamedIndividual, xb:AgentRole ; rdfs:label "orchestrator" .
+xb:EngineeringHarnessRole a owl:NamedIndividual, xb:AgentRole ; rdfs:label "engineering harness" .
+xb:EndpointEnforcerRole a owl:NamedIndividual, xb:AgentRole ; rdfs:label "endpoint enforcer" .
+xb:CloudReasonerRole a owl:NamedIndividual, xb:AgentRole ; rdfs:label "cloud reasoner" .
+xb:DomainAgentRole a owl:NamedIndividual, xb:AgentRole ; rdfs:label "domain agent" .
+xb:QuantAgentRole a owl:NamedIndividual, xb:AgentRole ; rdfs:label "quant agent" .
+
+xb:agentClass a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Agent ;
+    rdfs:range xsd:string ;
+    rdfs:label "agent class" ;
+    rdfs:comment "Short machine-readable kind from the local control plane (agy, claude-code-profile, shield-local, shield-cloud, hermes-profile, custom-agent). Kept as a string because it is a producer label, not ontology." .
+
+xb:synthetic a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Agent ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "synthetic" ;
+    rdfs:comment "True for demo/seed personas. A synthetic agent may never be presented as an oracle-registered member of the operator's fleet." .
 
 # ---------------------------------------------------------------------------
 # Placement & deployment scope (account fleet projection)

@@ -13,6 +13,8 @@ from xibalba_ontology.namespaces import PROV, XB, XBI, bind_all
 
 DID = "did:integrity:" + "a" * 64
 OTHER_DID = "did:integrity:" + "b" * 64
+#: Durable v2 subject form: did:integrity:agent:<26 base32 chars>.
+SUBJECT_DID = "did:integrity:agent:g6r7tjfcwabqa4wgt6w5gdgxtu"
 TENANT = "jacob-v-universe-org"
 NOW = "2026-12-14T04:00:00+00:00"
 GRANT_FROM = "2026-01-01T00:00:00+00:00"
@@ -66,6 +68,7 @@ def add_membership(
     surface: str = "shield",
     state: URIRef = XB.Registered,
     with_observed: bool = True,
+    asserted_by: str | None = "shield-store",
 ) -> URIRef:
     node = XBI[f"membership/{key}"]
     graph.add((node, RDF.type, XB.FleetMembership))
@@ -75,6 +78,8 @@ def add_membership(
     graph.add((node, XB.enrolledAt, dt()))
     if with_observed:
         graph.add((node, XB.observedOn, Literal(surface)))
+    if asserted_by is not None:
+        graph.add((node, XB.assertedBy, Literal(asserted_by)))
     return node
 
 
