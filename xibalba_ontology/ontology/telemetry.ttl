@@ -23,7 +23,7 @@
 <https://ontology.xibalba.solutions/telemetry> a owl:Ontology ;
     dcterms:title "Integrity Protocol Telemetry Ontology" ;
     dcterms:description "Agent session, run, step, and OTel span vocabulary, with the step kinds the inference loop records." ;
-    owl:versionInfo "0.4.0" ;
+    owl:versionInfo "0.5.0" ;
     owl:imports <https://ontology.xibalba.solutions/imports> .
 
 # ---------------------------------------------------------------------------

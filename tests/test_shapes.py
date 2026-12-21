@@ -15,6 +15,12 @@ def test_agent_registration_accepts_valid():
     assert result.conforms, result.messages()
 
 
+def test_agent_registration_accepts_v2_subject_did():
+    """The durable subject form is the current identity, not an exception."""
+    result = validate(fx.agent_graph(did=fx.SUBJECT_DID), "agent-registration")
+    assert result.conforms, result.messages()
+
+
 def test_agent_registration_rejects_malformed_did():
     graph = fx.new_graph()
     fx.add_agent(graph, did="did:integrity:not-hex")
@@ -95,6 +101,36 @@ def test_fleet_projection_rejects_duplicate_membership():
 def test_fleet_projection_rejects_unknown_surface():
     result = validate(fx.fleet_graph(surfaces=("mystery-ui",)), "fleet-projection")
     assert not result.conforms
+
+
+def test_fleet_projection_requires_evidence_source():
+    graph = fx.new_graph()
+    agent_node = fx.add_agent(graph)
+    fx.add_membership(graph, key="m1", agent_node=agent_node, asserted_by=None)
+    result = validate(graph, "fleet-projection")
+    assert not result.conforms
+    assert any("evidence source" in m for m in result.messages())
+
+
+def test_fleet_projection_rejects_unknown_evidence_source():
+    graph = fx.new_graph()
+    agent_node = fx.add_agent(graph)
+    fx.add_membership(graph, key="m1", agent_node=agent_node, asserted_by="vibes")
+    result = validate(graph, "fleet-projection")
+    assert not result.conforms
+
+
+def test_fleet_projection_rejects_synthetic_agent_from_oracle():
+    from rdflib import Literal
+    from rdflib.namespace import XSD
+
+    graph = fx.new_graph()
+    agent_node = fx.add_agent(graph)
+    graph.add((agent_node, XB.synthetic, Literal(True, datatype=XSD.boolean)))
+    fx.add_membership(graph, key="m1", agent_node=agent_node, asserted_by="oracle-directory")
+    result = validate(graph, "fleet-projection")
+    assert not result.conforms
+    assert any("Synthetic agent" in m for m in result.messages())
 
 
 def test_contact_accepts_valid_submission():

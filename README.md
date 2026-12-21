@@ -22,7 +22,7 @@ lists could not agree.
 ## Install
 
 ```bash
-pip install "xibalba-ontology[shacl] @ git+https://github.com/XibalbaTechSol/xibalba-ontology@v0.3.0"
+pip install "xibalba-ontology[shacl] @ git+https://github.com/XibalbaTechSol/xibalba-ontology@v0.5.0"
 ```
 
 Extras: `shacl` (validation), `store` (pyoxigraph), `adapters` (pydantic),
@@ -109,6 +109,8 @@ xibalba_ontology/
 | Class | Superclass | Surface meaning |
 |---|---|---|
 | `xb:Agent` | `prov:Agent`, `foaf:Agent` | any actor in the fleet |
+| `xb:Operator` | `xb:HumanAgent` | the accountable principal who controls agents |
+| `xb:Account` | `prov:Entity` | authenticated user-API identity administering tenants |
 | `xb:HumanAgent` | `foaf:Person` | a person (disjoint from software) |
 | `xb:SoftwareAgent` | `prov:SoftwareAgent` | an autonomous runtime |
 | `xb:Device` | `xb:SoftwareAgent` | a telemetry shipper acting for a human |
@@ -135,9 +137,17 @@ dedicated local appears only under its own endpoint's tenant, and an agent
 with no membership in the tenant never appears. There is no per-UI roster to
 drift — every surface projects the same memberships.
 
-Identity is a **functional** property: an agent has exactly one
-`xb:did`, matching `^did:integrity:[0-9a-f]{64}$`. That single constraint is what
-makes fleet parity provable instead of aspirational.
+Identity is a **functional** property: an agent has exactly one `xb:did`, one of
+two forms -- the durable v2 subject `did:integrity:agent:<26 base32>` or the
+legacy v1 key-derived `did:integrity:<64 hex>` -- with `xb:didClass` saying
+which trust model applies. That single constraint is what makes fleet parity
+provable instead of aspirational.
+
+Control is separate from membership: `xb:controls` (Operator → Agent) is the
+authority relation, `xb:withinTenant` (Agent → Tenant) is where it serves, and
+`xb:memberOf` is the reified membership. A shared cloud agent can be a member of
+many tenants while being controlled by exactly one operator, and
+`operator-fleet.rq` vs `account-fleet.rq` keeps those two questions apart.
 
 ## Guardrail mapping
 
@@ -155,6 +165,11 @@ Chain"), and why enforceable rules are SHACL-SPARQL rather than SWRL.
 
 ## Status
 
+- `v0.5.0` — control and evidence: dual DID forms (`SubjectId`/`LegacyKeyId`),
+  `xb:Operator` + `xb:controls` separated from `xb:withinTenant`,
+  `xb:Account`, harness/role classification, `xb:synthetic`, observed
+  `xb:livenessState`, and `xb:assertedBy` on every membership (with the
+  synthetic-vs-oracle gate and `operator-fleet.rq`).
 - `v0.3.0` — account fleet projection: `xb:Host`, `xb:runsOn`,
   `xb:deploymentScope` (`DedicatedLocal`/`SharedCloud`), and the
   `account-fleet.rq` SELECT that binds a tenant to exactly its member agents.

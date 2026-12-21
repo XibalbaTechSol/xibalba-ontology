@@ -11,21 +11,36 @@
 # a PendingVerification membership must display as pending, not as active --
 # and an agent with no membership in this tenant does not appear at all,
 # however many other surfaces list it.
+#
+# xb:assertedBy is returned so the UI can say WHY an agent is listed
+# (local key custody, oracle registration, shield enrollment, cortex usage,
+# userapi ownership) instead of presenting one undifferentiated roster.
+# xb:synthetic marks demo personas; a view that hides them filters on it, the
+# projection itself never drops the fact.
 
 PREFIX xb: <https://ontology.xibalba.solutions/ns#>
 
-SELECT ?did ?displayName ?state ?host ?hostName ?scope ?enrolledAt ?lastSeenAt WHERE {
+SELECT ?did ?didClass ?displayName ?handle ?state ?host ?hostName ?scope
+       ?harness ?role ?synthetic ?assertedBy ?liveness ?enrolledAt ?lastSeenAt
+WHERE {
     ?membership a xb:FleetMembership ;
                 xb:memberAgent ?agent ;
                 xb:memberOf $tenant ;
-                xb:registrationState ?state .
+                xb:registrationState ?state ;
+                xb:assertedBy ?assertedBy .
     ?agent xb:did ?did .
+    OPTIONAL { ?agent xb:didClass ?didClass }
     OPTIONAL { ?agent xb:displayName ?displayName }
+    OPTIONAL { ?agent xb:handle ?handle }
     OPTIONAL {
         ?agent xb:runsOn ?host .
         OPTIONAL { ?host xb:hostName ?hostName }
     }
     OPTIONAL { ?agent xb:deploymentScope ?scope }
+    OPTIONAL { ?agent xb:harness ?harness }
+    OPTIONAL { ?agent xb:agentRole ?role }
+    OPTIONAL { ?agent xb:synthetic ?synthetic }
+    OPTIONAL { ?membership xb:livenessState ?liveness }
     OPTIONAL { ?membership xb:enrolledAt ?enrolledAt }
     OPTIONAL { ?membership xb:lastSeenAt ?lastSeenAt }
 }
