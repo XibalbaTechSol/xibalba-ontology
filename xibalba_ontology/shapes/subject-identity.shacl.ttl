@@ -74,9 +74,9 @@ xb:SubjectIdentityShape a sh:NodeShape ;
                 $this xb:activeIdentity ?id .
                 ?id xb:identityDid ?value ; xb:didClass ?cls .
                 FILTER (
-                    ( STRSTARTS ( str(?value), "did:integrity:agent:" ) && ?cls = xb:LegacyKeyId )
+                    ( STRSTARTS ( str(?value), "did:integrity:agent:" ) && ?cls NOT IN ( xb:SubjectId, xb:DidClassSubject ) )
                     ||
-                    ( ! STRSTARTS ( str(?value), "did:integrity:agent:" ) && ?cls = xb:SubjectId )
+                    ( ! STRSTARTS ( str(?value), "did:integrity:agent:" ) && ?cls NOT IN ( xb:LegacyKeyId, xb:DidClassKey ) )
                 )
             }
         """ ;
