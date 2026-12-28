@@ -243,6 +243,40 @@ Chain"), and why enforceable rules are SHACL-SPARQL rather than SWRL.
   intentionally not enabled here.
 - Phase 3 will emit `prov:`/`xb:` triples into embedded pyoxigraph.
 
+## Consuming this ontology
+
+This package is the single vocabulary source for all five Integrity
+Protocol repositories. Consumers pin releases **by Git tag, never by raw
+SHA** of an unmerged branch:
+
+```toml
+[tool.uv.sources]
+xibalba-ontology = { git = "https://github.com/XibalbaTechSol/xibalba-ontology", rev = "v0.8.0", extras = ["shacl"] }
+```
+
+Current release: **v0.8.0** (see Status above). Breaking changes ship only
+in major-minor tags, and deprecated aliases must name the release that
+removes them.
+
+Consumers keep their own pydantic models and project payloads to triples
+through `xibalba_ontology.adapters` (`agent_to_graph`,
+`membership_to_graph`, `erc8004_to_graph`, `encounter_to_graph`,
+`antibody_to_graph`, `order_to_graph`, `policy_pack_to_graph`, …) — do not
+hand-build `xb:` triples outside the adapter layer, and do not mint new
+`xb:` terms downstream; propose vocabulary changes here first. One error
+type, `GuardrailViolation`, carries a machine-readable `to_dict()` envelope.
+
+`https://ontology.xibalba.solutions/` (the namespace host) [PLANNED] is
+specified in [docs/ontology/NAMESPACE.md](docs/ontology/NAMESPACE.md) but
+currently has no DNS record, so the IRIs are identifiers, not
+dereferenceable URLs. Distribution is the tagged package; `load_graph()`
+never fetches `owl:imports` IRIs at runtime. Validate against the tagged
+package locally until the host is live; once it serves the namespace,
+validate the deployed host first. Protocol-side explainers:
+[integrity-core wiki — Ontology](https://github.com/XibalbaTechSol/integrity-core/blob/main/docs/wiki/concepts/ontology.md)
+and
+[xibalba-shield wiki — Ontology](https://github.com/XibalbaTechSol/xibalba-shield/blob/main/docs/wiki/concepts/ontology.md).
+
 ## References
 
 Gruber, T. (1993) *A Translation Approach to Portable Ontology Specifications*.
