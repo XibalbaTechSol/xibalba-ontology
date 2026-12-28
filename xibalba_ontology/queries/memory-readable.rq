@@ -1,0 +1,39 @@
+# ASK -- may this agent read this memory at $now?
+#
+# Placeholders: $agent (IRI), $memory (IRI), $now (xsd:dateTime)
+#
+# The visibility ladder as a gate: private needs the namespace binding,
+# namespace/tenant need a registered membership in the owning tenant,
+# anything broader needs an unexpired share (or public visibility).
+
+PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+
+ASK {
+    {
+        $memory xb:inNamespace ?namespace .
+        ?namespace xb:namespaceScope xb:NamespaceAgentPrivate ;
+                   xb:boundAgent $agent .
+    }
+    UNION
+    {
+        $memory xb:visibilityScope ?scope ;
+                xb:ownedBy ?tenant .
+        FILTER ( ?scope IN ( xb:VisibilityNamespace, xb:VisibilityTenant ) )
+        ?membership a xb:FleetMembership ;
+                    xb:memberAgent $agent ;
+                    xb:memberOf ?tenant ;
+                    xb:registrationState xb:RegistrationStateRegistered .
+    }
+    UNION
+    {
+        ?share a xb:MemoryShare ;
+               xb:sharedMemory $memory ;
+               xb:shareRecipient $agent ;
+               xb:shareExpiresAt ?expires .
+        FILTER ( ?expires > $now )
+    }
+    UNION
+    {
+        $memory xb:visibilityScope xb:VisibilityPublic .
+    }
+}

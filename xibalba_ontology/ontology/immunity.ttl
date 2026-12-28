@@ -1,0 +1,359 @@
+@prefix xb:     <https://ontology.xibalba.solutions/ns#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+# ---------------------------------------------------------------------------
+# Integrity Protocol Immunity Ontology (Shield Mesh)
+#
+# The content-free herd-immunity vocabulary from shield/schemas/antibody.py
+# (Antibody, BehaviorDescriptor, BundleRule, ImmunityBundle, provenance),
+# projected to the graph SHIELD already emits (shield/immunity/ontology.py
+# reuses xb: terms; it must not mint new ones). The privacy boundary carries
+# over: descriptors describe CLASSES of behavior, never raw command lines,
+# paths, prompts or model output. The closed SHACL shapes enforce that
+# structurally (no undeclared predicates can leak into a descriptor).
+# ---------------------------------------------------------------------------
+
+<https://ontology.xibalba.solutions/immunity> a owl:Ontology ;
+    dcterms:title "Integrity Protocol Immunity Ontology" ;
+    dcterms:description "Shield Mesh: behavior descriptors, antibodies, immunity bundles and bundle rules. Content-free by construction." ;
+    owl:versionInfo "0.8.0" ;
+    owl:imports <https://ontology.xibalba.solutions/imports> ,
+        <https://ontology.xibalba.solutions/memory> .
+
+# ---------------------------------------------------------------------------
+# Behavior descriptor (content-free classes only)
+# ---------------------------------------------------------------------------
+
+xb:BehaviorDescriptor a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Behavior descriptor" ;
+    rdfs:comment "What a process or agent tried to do, as classes only (shield BehaviorDescriptor). Never raw content." .
+
+xb:BehaviorClass a owl:Class ; rdfs:label "Behavior class" .
+
+xb:behaviorClass a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BehaviorDescriptor ;
+    rdfs:range xb:BehaviorClass ;
+    rdfs:label "behavior class" .
+
+xb:BehaviorClassCredentialAccess a owl:NamedIndividual, xb:BehaviorClass ; rdfs:label "credential access" .
+xb:BehaviorClassExfiltration a owl:NamedIndividual, xb:BehaviorClass ; rdfs:label "exfiltration" .
+xb:BehaviorClassRansomware a owl:NamedIndividual, xb:BehaviorClass ; rdfs:label "ransomware" .
+xb:BehaviorClassReverseShell a owl:NamedIndividual, xb:BehaviorClass ; rdfs:label "reverse shell" .
+xb:BehaviorClassPersistence a owl:NamedIndividual, xb:BehaviorClass ; rdfs:label "persistence" .
+xb:BehaviorClassLateralMovement a owl:NamedIndividual, xb:BehaviorClass ; rdfs:label "lateral movement" .
+xb:BehaviorClassToolAbuse a owl:NamedIndividual, xb:BehaviorClass ; rdfs:label "tool abuse" .
+xb:BehaviorClassPromptInjection a owl:NamedIndividual, xb:BehaviorClass ; rdfs:label "prompt injection" .
+xb:BehaviorClassShadowAgent a owl:NamedIndividual, xb:BehaviorClass ; rdfs:label "shadow agent" .
+xb:BehaviorClassUnknownActivity a owl:NamedIndividual, xb:BehaviorClass ; rdfs:label "unknown activity" .
+
+xb:Capability a owl:Class ; rdfs:label "Capability" ;
+    rdfs:comment "A capability the behavior exercised (shield CAPABILITIES)." .
+
+xb:hasCapability a owl:ObjectProperty ;
+    rdfs:domain xb:BehaviorDescriptor ;
+    rdfs:range xb:Capability ;
+    rdfs:label "has capability" .
+
+xb:CapabilityReadSensitive a owl:NamedIndividual, xb:Capability ; rdfs:label "read sensitive" .
+xb:CapabilityWriteSensitive a owl:NamedIndividual, xb:Capability ; rdfs:label "write sensitive" .
+xb:CapabilityNetworkEgress a owl:NamedIndividual, xb:Capability ; rdfs:label "network egress" .
+xb:CapabilityEncrypt a owl:NamedIndividual, xb:Capability ; rdfs:label "encrypt" .
+xb:CapabilitySpawnShell a owl:NamedIndividual, xb:Capability ; rdfs:label "spawn shell" .
+xb:CapabilityModifyAutostart a owl:NamedIndividual, xb:Capability ; rdfs:label "modify autostart" .
+xb:CapabilityPrivilegeEscalation a owl:NamedIndividual, xb:Capability ; rdfs:label "privilege escalation" .
+xb:CapabilityProcessInjection a owl:NamedIndividual, xb:Capability ; rdfs:label "process injection" .
+xb:CapabilityCredentialTheft a owl:NamedIndividual, xb:Capability ; rdfs:label "credential theft" .
+xb:CapabilityDataStaging a owl:NamedIndividual, xb:Capability ; rdfs:label "data staging" .
+
+xb:TargetClass a owl:Class ; rdfs:label "Target class" .
+
+xb:hasTargetClass a owl:ObjectProperty ;
+    rdfs:domain xb:BehaviorDescriptor ;
+    rdfs:range xb:TargetClass ;
+    rdfs:label "has target class" .
+
+xb:TargetClassCredentialStore a owl:NamedIndividual, xb:TargetClass ; rdfs:label "credential store" .
+xb:TargetClassSshKeyring a owl:NamedIndividual, xb:TargetClass ; rdfs:label "ssh keyring" .
+xb:TargetClassAgentMemory a owl:NamedIndividual, xb:TargetClass ; rdfs:label "agent memory" .
+xb:TargetClassBrowserProfile a owl:NamedIndividual, xb:TargetClass ; rdfs:label "browser profile" .
+xb:TargetClassSystemBinary a owl:NamedIndividual, xb:TargetClass ; rdfs:label "system binary" .
+xb:TargetClassConfigStore a owl:NamedIndividual, xb:TargetClass ; rdfs:label "config store" .
+xb:TargetClassUserDocuments a owl:NamedIndividual, xb:TargetClass ; rdfs:label "user documents" .
+xb:TargetClassNetworkInfra a owl:NamedIndividual, xb:TargetClass ; rdfs:label "network infra" .
+
+xb:LineageToken a owl:Class ; rdfs:label "Lineage token" .
+
+xb:hasLineageToken a owl:ObjectProperty ;
+    rdfs:domain xb:BehaviorDescriptor ;
+    rdfs:range xb:LineageToken ;
+    rdfs:label "has lineage token" .
+
+xb:LineageTokenAgentRuntime a owl:NamedIndividual, xb:LineageToken ; rdfs:label "agent runtime" .
+xb:LineageTokenShell a owl:NamedIndividual, xb:LineageToken ; rdfs:label "shell" .
+xb:LineageTokenChild a owl:NamedIndividual, xb:LineageToken ; rdfs:label "child" .
+xb:LineageTokenService a owl:NamedIndividual, xb:LineageToken ; rdfs:label "service" .
+xb:LineageTokenBrowser a owl:NamedIndividual, xb:LineageToken ; rdfs:label "browser" .
+xb:LineageTokenIde a owl:NamedIndividual, xb:LineageToken ; rdfs:label "ide" .
+xb:LineageTokenUnknown a owl:NamedIndividual, xb:LineageToken ; rdfs:label "unknown" .
+
+# Flow / agent / taint classes stay source-side strings with closed SHACL
+# vocabularies (shield FlowClass/AgentClass/TaintClass enums); minting
+# 30 more individuals for producer labels was explicitly rejected in
+# integrity-core for agentClass, and the same rule applies here.
+xb:flowDirection a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BehaviorDescriptor ; rdfs:range xsd:string ; rdfs:label "flow direction" ;
+    rdfs:comment "inbound | outbound | internal." .
+
+xb:flowDestClass a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BehaviorDescriptor ; rdfs:range xsd:string ; rdfs:label "flow destination class" .
+
+xb:flowPortClass a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BehaviorDescriptor ; rdfs:range xsd:string ; rdfs:label "flow port class" .
+
+xb:descriptorAgentKind a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BehaviorDescriptor ; rdfs:range xsd:string ; rdfs:label "descriptor agent kind" ;
+    rdfs:comment "mcp_tool | llm_agent | browser_agent | coding_agent | unknown." .
+
+xb:descriptorToolClass a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BehaviorDescriptor ; rdfs:range xsd:string ; rdfs:label "descriptor tool class" .
+
+xb:descriptorModelClass a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BehaviorDescriptor ; rdfs:range xsd:string ; rdfs:label "descriptor model class" .
+
+xb:taintSource a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BehaviorDescriptor ; rdfs:range xsd:string ; rdfs:label "taint source" .
+
+xb:taintSink a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BehaviorDescriptor ; rdfs:range xsd:string ; rdfs:label "taint sink" .
+
+xb:slmConfidence a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BehaviorDescriptor ; rdfs:range xsd:decimal ; rdfs:label "slm confidence" ;
+    rdfs:comment "Small-language-model evidence confidence in [0,1]. Evidence, never a decision." .
+
+xb:descriptorSaltId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BehaviorDescriptor ; rdfs:range xsd:string ; rdfs:label "descriptor salt id" ;
+    rdfs:comment "Opaque privacy salt identifier (shield PrivacyMarker.salt_id)." .
+
+xb:descriptorKMin a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BehaviorDescriptor ; rdfs:range xsd:nonNegativeInteger ; rdfs:label "descriptor k minimum" ;
+    rdfs:comment "Minimum anonymity set size (shield MIN_K_ANONYMITY = 5 for tenant_shared)." .
+
+# ---------------------------------------------------------------------------
+# Antibody: a signed, content-free contribution (an episodic memory)
+# ---------------------------------------------------------------------------
+
+xb:Antibody a owl:Class ;
+    rdfs:subClassOf xb:EpisodicMemory ;
+    rdfs:label "Antibody" ;
+    rdfs:comment "A signed, content-free contribution from one device or agent (shield Antibody). Projected as an episodic memory with the five axes; the descriptor carries the semantics." .
+
+xb:antibodyDescriptor a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Antibody ;
+    rdfs:range xb:BehaviorDescriptor ;
+    rdfs:label "antibody descriptor" .
+
+xb:AntibodyLabel a owl:Class ; rdfs:label "Antibody label" .
+xb:antibodyLabel a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Antibody ; rdfs:range xb:AntibodyLabel ; rdfs:label "antibody label" .
+xb:AntibodyLabelMalicious a owl:NamedIndividual, xb:AntibodyLabel ; rdfs:label "malicious" .
+xb:AntibodyLabelSuspicious a owl:NamedIndividual, xb:AntibodyLabel ; rdfs:label "suspicious" .
+xb:AntibodyLabelBenign a owl:NamedIndividual, xb:AntibodyLabel ; rdfs:label "benign" .
+
+xb:EvidenceSource a owl:Class ; rdfs:label "Evidence source" ;
+    rdfs:comment "How strong the evidence behind an antibody is. edr is a machine observation, not operator assertion, and is deliberately not in the mesh strong-evidence set." .
+xb:evidenceSource a owl:ObjectProperty ;
+    rdfs:domain xb:Antibody ; rdfs:range xb:EvidenceSource ; rdfs:label "evidence source" .
+xb:EvidenceSourceTier1 a owl:NamedIndividual, xb:EvidenceSource ; rdfs:label "tier1" .
+xb:EvidenceSourceTier2Advisory a owl:NamedIndividual, xb:EvidenceSource ; rdfs:label "tier2 advisory" .
+xb:EvidenceSourceTier3 a owl:NamedIndividual, xb:EvidenceSource ; rdfs:label "tier3" .
+xb:EvidenceSourceOperator a owl:NamedIndividual, xb:EvidenceSource ; rdfs:label "operator" .
+xb:EvidenceSourceEdr a owl:NamedIndividual, xb:EvidenceSource ; rdfs:label "edr" .
+
+xb:DecisionAction a owl:Class ; rdfs:label "Decision action" .
+xb:decisionAction a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Antibody ; rdfs:range xb:DecisionAction ; rdfs:label "decision action" .
+xb:DecisionActionAllow a owl:NamedIndividual, xb:DecisionAction ; rdfs:label "allow" .
+xb:DecisionActionDeny a owl:NamedIndividual, xb:DecisionAction ; rdfs:label "deny" .
+xb:DecisionActionContain a owl:NamedIndividual, xb:DecisionAction ; rdfs:label "contain" .
+xb:DecisionActionLogOnly a owl:NamedIndividual, xb:DecisionAction ; rdfs:label "log only" .
+xb:DecisionActionEscalate a owl:NamedIndividual, xb:DecisionAction ; rdfs:label "escalate" .
+
+xb:DecisionTier a owl:Class ; rdfs:label "Decision tier" .
+xb:decisionTier a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Antibody ; rdfs:range xb:DecisionTier ; rdfs:label "decision tier" .
+xb:DecisionTierTier1 a owl:NamedIndividual, xb:DecisionTier ; rdfs:label "tier1" .
+xb:DecisionTierTier2 a owl:NamedIndividual, xb:DecisionTier ; rdfs:label "tier2" .
+xb:DecisionTierTier2Unresolved a owl:NamedIndividual, xb:DecisionTier ; rdfs:label "tier2 unresolved" .
+xb:DecisionTierTier3 a owl:NamedIndividual, xb:DecisionTier ; rdfs:label "tier3" .
+
+xb:decisionRuleId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Antibody ; rdfs:range xsd:string ; rdfs:label "decision rule id" .
+
+xb:reporterId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Antibody ; rdfs:range xsd:string ; rdfs:label "reporter id" ;
+    rdfs:comment "Pseudonymous reporter token. Mesh records never assert xb:did for a pseudonymous reporter (shield/immunity/ontology.py)." .
+
+xb:MeshConsentScope a owl:Class ; rdfs:label "Mesh consent scope" ;
+    rdfs:comment "Shield mesh sharing consent. Distinct from clinical xb:ConsentStatus: this is about publishing an antibody to the mesh, not care." .
+xb:meshConsentScope a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Antibody ; rdfs:range xb:MeshConsentScope ; rdfs:label "mesh consent scope" .
+xb:MeshConsentScopeLocalOnly a owl:NamedIndividual, xb:MeshConsentScope ; rdfs:label "local only" .
+xb:MeshConsentScopeTenantShared a owl:NamedIndividual, xb:MeshConsentScope ; rdfs:label "tenant shared" .
+xb:MeshConsentScopeGlobalAnonymized a owl:NamedIndividual, xb:MeshConsentScope ; rdfs:label "global anonymized" ;
+    rdfs:comment "Reserved vocabulary: the v1 mesh server rejects it (tenant-only sharing)." .
+
+xb:antibodyNonce a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Antibody ; rdfs:range xsd:string ; rdfs:label "antibody nonce" .
+
+# ---------------------------------------------------------------------------
+# Immunity bundle and rules (signed, expiring, retractable)
+# ---------------------------------------------------------------------------
+
+xb:ImmunityBundle a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Immunity bundle" ;
+    rdfs:comment "A signed, expiring set of mesh rules (shield ImmunityBundle). An empty rules tuple is a signed revocation tombstone." .
+
+xb:bundleId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ImmunityBundle ; rdfs:range xsd:string ; rdfs:label "bundle id" ;
+    rdfs:comment "Matches ^bnd-... (shield _BUNDLE_ID)." .
+
+xb:bundleVersion a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ImmunityBundle ; rdfs:range xsd:positiveInteger ; rdfs:label "bundle version" .
+
+xb:bundleExpiresAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ImmunityBundle ; rdfs:range xsd:dateTime ; rdfs:label "bundle expires at" .
+
+xb:hasBundleRule a owl:ObjectProperty ;
+    rdfs:domain xb:ImmunityBundle ;
+    rdfs:range xb:BundleRule ;
+    rdfs:label "has bundle rule" .
+
+xb:BundleRule a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Bundle rule" ;
+    rdfs:comment "One promoted mesh rule (shield BundleRule): a content-free match over descriptor classes plus an action." .
+
+xb:ruleId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BundleRule ; rdfs:range xsd:string ; rdfs:label "rule id" ;
+    rdfs:comment "Matches ^mesh-r-... (shield _RULE_ID)." .
+
+xb:ruleAction a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BundleRule ;
+    rdfs:range xb:ActionClass ;
+    rdfs:label "rule action" ;
+    rdfs:comment "observe -> xb:Read, escalate -> xb:Escalate, contain -> xb:Execute (shield mapping). One vocabulary for consequence rank." .
+
+xb:ruleMatchBehaviorClass a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BundleRule ; rdfs:range xb:BehaviorClass ; rdfs:label "rule match behavior class" .
+
+xb:ruleMatchCapability a owl:ObjectProperty ;
+    rdfs:domain xb:BundleRule ; rdfs:range xb:Capability ; rdfs:label "rule match capability" .
+
+xb:ruleMatchTargetClass a owl:ObjectProperty ;
+    rdfs:domain xb:BundleRule ; rdfs:range xb:TargetClass ; rdfs:label "rule match target class" .
+
+xb:ruleMatchAgentKind a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BundleRule ; rdfs:range xsd:string ; rdfs:label "rule match agent kind" .
+
+xb:ruleMatchToolClass a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BundleRule ; rdfs:range xsd:string ; rdfs:label "rule match tool class" .
+
+xb:ruleMatchTaintSource a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BundleRule ; rdfs:range xsd:string ; rdfs:label "rule match taint source" .
+
+xb:ruleMatchTaintSink a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BundleRule ; rdfs:range xsd:string ; rdfs:label "rule match taint sink" .
+
+xb:ruleMatchDestClass a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BundleRule ; rdfs:range xsd:string ; rdfs:label "rule match dest class" .
+
+xb:Severity a owl:Class ; rdfs:label "Severity" .
+xb:ruleSeverity a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BundleRule ; rdfs:range xb:Severity ; rdfs:label "rule severity" .
+xb:SeverityInformational a owl:NamedIndividual, xb:Severity ; rdfs:label "informational" .
+xb:SeverityLow a owl:NamedIndividual, xb:Severity ; rdfs:label "low" .
+xb:SeverityMedium a owl:NamedIndividual, xb:Severity ; rdfs:label "medium" .
+xb:SeverityHigh a owl:NamedIndividual, xb:Severity ; rdfs:label "high" .
+xb:SeverityCritical a owl:NamedIndividual, xb:Severity ; rdfs:label "critical" .
+
+xb:ruleConfidence a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BundleRule ; rdfs:range xsd:decimal ; rdfs:label "rule confidence" ;
+    rdfs:comment "Promotion confidence in [0,1]." .
+
+xb:ruleProvenance a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BundleRule ;
+    rdfs:range xb:BundleProvenance ;
+    rdfs:label "rule provenance" .
+
+xb:BundleProvenance a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Bundle provenance" ;
+    rdfs:comment "Who contributed to a rule, as published in a signed bundle. Counts are differential-privacy noised before publication (shield privacy.py); suppressed means withheld, never a raw count." .
+
+xb:provenanceAntibodyId a owl:DatatypeProperty ;
+    rdfs:domain xb:BundleProvenance ; rdfs:range xsd:string ; rdfs:label "provenance antibody id" .
+
+xb:provenanceReporterCount a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BundleProvenance ; rdfs:range xsd:nonNegativeInteger ; rdfs:label "provenance reporter count" .
+
+xb:provenanceTenantCount a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BundleProvenance ; rdfs:range xsd:nonNegativeInteger ; rdfs:label "provenance tenant count" .
+
+xb:provenanceSource a owl:ObjectProperty ;
+    rdfs:domain xb:BundleProvenance ; rdfs:range xb:EvidenceSource ; rdfs:label "provenance source" .
+
+xb:PrivacyMechanism a owl:Class ; rdfs:label "Privacy mechanism" .
+xb:privacyMechanism a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BundleProvenance ; rdfs:range xb:PrivacyMechanism ; rdfs:label "privacy mechanism" .
+xb:PrivacyMechanismNone a owl:NamedIndividual, xb:PrivacyMechanism ; rdfs:label "none" .
+xb:PrivacyMechanismLaplace a owl:NamedIndividual, xb:PrivacyMechanism ; rdfs:label "laplace" .
+xb:PrivacyMechanismSuppressed a owl:NamedIndividual, xb:PrivacyMechanism ; rdfs:label "suppressed" .
+
+xb:privacyEpsilon a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BundleProvenance ; rdfs:range xsd:decimal ; rdfs:label "privacy epsilon" ;
+    rdfs:comment "Differential-privacy epsilon when privacyMechanism is Laplace." .
+
+xb:ClusterMode a owl:Class ; rdfs:label "Cluster mode" .
+xb:clusterMode a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:BundleProvenance ; rdfs:range xb:ClusterMode ; rdfs:label "cluster mode" ;
+    rdfs:comment "How the antibody cluster was assembled: exact descriptor-hash clustering (v1 default) or fuzzy similarity." .
+xb:ClusterModeExact a owl:NamedIndividual, xb:ClusterMode ; rdfs:label "exact" .
+xb:ClusterModeFuzzy a owl:NamedIndividual, xb:ClusterMode ; rdfs:label "fuzzy" .
+xb:ClusterModeUnknown a owl:NamedIndividual, xb:ClusterMode ; rdfs:label "unknown" .
+
+# ---------------------------------------------------------------------------
+# Mesh context: herd annotation on an escalation, never authority
+# ---------------------------------------------------------------------------
+
+xb:MeshContext a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Mesh context" ;
+    rdfs:comment "Content-free herd context attached to a Tier-3 escalation (shield MeshContext). An annotation, never an authority input: it explains an escalation and must never decide one." .
+
+xb:meshContextBundle a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MeshContext ; rdfs:range xb:ImmunityBundle ; rdfs:label "mesh context bundle" .
+
+xb:meshContextRule a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MeshContext ; rdfs:range xb:BundleRule ; rdfs:label "mesh context rule" .
+
+xb:meshContextBehaviorClass a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MeshContext ; rdfs:range xb:BehaviorClass ; rdfs:label "mesh context behavior class" .
+
+xb:meshContextReporterCount a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MeshContext ; rdfs:range xsd:nonNegativeInteger ; rdfs:label "mesh context reporter count" .
+
+xb:meshContextTenantCount a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MeshContext ; rdfs:range xsd:nonNegativeInteger ; rdfs:label "mesh context tenant count" .
+
+xb:meshContextRetracted a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MeshContext ; rdfs:range xsd:boolean ; rdfs:label "mesh context retracted" .
+
+xb:meshContextExpired a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MeshContext ; rdfs:range xsd:boolean ; rdfs:label "mesh context expired" .

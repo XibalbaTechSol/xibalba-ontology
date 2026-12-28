@@ -1,0 +1,13 @@
+# ASK -- is this immunity bundle signed and unexpired at $now?
+#
+# Placeholders: $bundle (IRI), $now (xsd:dateTime)
+
+PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+
+ASK {
+    $bundle a xb:ImmunityBundle ;
+            xb:bundleExpiresAt ?expires ;
+            xb:signature ?signature .
+    FILTER ( ?expires > $now )
+    FILTER ( STRLEN(STR(?signature)) >= 32 )
+}

@@ -29,9 +29,11 @@ def test_agent_registration_rejects_malformed_did():
     assert any("DID" in m for m in result.messages())
 
 
-def test_agent_registration_rejects_missing_tenant():
+def test_agent_registration_does_not_require_tenant_edge():
+    """v0.8: tenancy is FleetMembership, not an agent property; registration
+    validates the agent alone (agent-registered precondition checks membership)."""
     result = validate(fx.agent_graph(with_tenant=False), "agent-registration")
-    assert not result.conforms
+    assert result.conforms, result.messages()
 
 
 def test_span_accepts_valid():
@@ -63,7 +65,7 @@ def test_receipt_rejects_anchored_without_tx_hash():
 
 
 def test_receipt_accepts_pending_without_tx_hash():
-    result = validate(fx.receipt_graph(state=XB.Pending, tx_hash=None), "receipt")
+    result = validate(fx.receipt_graph(state=XB.AnchorStatePending, tx_hash=None), "receipt")
     assert result.conforms, result.messages()
 
 
@@ -165,8 +167,10 @@ def test_clinical_rejects_encounter_without_policy_pack():
 
 
 def test_raise_on_fail_gives_machine_readable_reasons():
+    graph = fx.new_graph()
+    fx.add_agent(graph, did="did:integrity:not-hex")
     with pytest.raises(GuardrailViolation) as excinfo:
-        validate(fx.agent_graph(with_tenant=False), "agent-registration", raise_on_fail=True)
+        validate(graph, "agent-registration", raise_on_fail=True)
     envelope = excinfo.value.to_dict()
     assert envelope["conforms"] is False
     assert envelope["reasons"][0]["shape"] == "agent-registration"
@@ -217,14 +221,49 @@ def test_authority_grant_accepts_valid():
     assert result.conforms, result.messages()
 
 
+def test_authority_grant_rejects_expiry_before_start():
+    graph = fx.authority_graph(valid_from=fx.GRANT_UNTIL, valid_until=fx.GRANT_FROM)
+    result = validate(graph, "authority-grant")
+    assert not result.conforms
+    assert any("expire before it begins" in m for m in result.messages())
+
+
 def test_authority_grant_rejects_missing_expiry():
     result = validate(fx.authority_graph(valid_until=None), "authority-grant")
     assert not result.conforms
     assert any("expiry" in m for m in result.messages())
 
 
-def test_authority_grant_rejects_expiry_before_start():
-    graph = fx.authority_graph(valid_from=fx.GRANT_UNTIL, valid_until=fx.GRANT_FROM)
-    result = validate(graph, "authority-grant")
+def _passport_graph(**kwargs):
+    graph = fx.new_graph()
+    agent_node = fx.add_agent(graph)
+    fx.add_erc8004(graph, agent_node=agent_node, **kwargs)
+    return graph
+
+
+def test_erc8004_binding_accepts_valid_passport():
+    result = validate(_passport_graph(), "erc8004-binding")
+    assert result.conforms, result.messages()
+
+
+def test_erc8004_binding_rejects_missing_token():
+    result = validate(_passport_graph(with_token=False), "erc8004-binding")
     assert not result.conforms
-    assert any("expire before it begins" in m for m in result.messages())
+    assert any("token id" in m for m in result.messages())
+
+
+def test_erc8004_binding_rejects_malformed_registry():
+    result = validate(_passport_graph(registry="not-an-address"), "erc8004-binding")
+    assert not result.conforms
+
+
+def test_erc8004_binding_requires_verification_time_when_verified():
+    result = validate(_passport_graph(verified_at=None), "erc8004-binding")
+    assert not result.conforms
+    assert any("verifiedAt" in m or "verified" in m for m in result.messages())
+
+
+def test_erc8004_binding_rejects_unknown_predicate():
+    result = validate(_passport_graph(extra_predicate=True), "erc8004-binding")
+    assert not result.conforms
+    assert any("Closed" in m or "closed" in m for m in result.messages())

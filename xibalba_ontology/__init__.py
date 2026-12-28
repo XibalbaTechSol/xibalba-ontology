@@ -29,6 +29,7 @@ Probabilistic reasoning on the inside, formal constraints on the outside.
 from .gate import Decision, guard
 from .graph import (
     jsonld_context,
+    jsonld_context_terms,
     load_graph,
     load_query,
     load_shape,
@@ -80,6 +81,7 @@ __all__ = [
     "check",
     "guard",
     "jsonld_context",
+    "jsonld_context_terms",
     "load_graph",
     "load_query",
     "load_shape",

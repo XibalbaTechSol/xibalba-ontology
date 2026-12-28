@@ -1,0 +1,14 @@
+# ASK -- is this encounter's consent basis currently active?
+#
+# Placeholders: $encounter (IRI), $now (xsd:dateTime)
+# HIPAA pack truth layer: Encounter shape requires a consent basis node;
+# this asks whether that consent is granted and unexpired at $now.
+
+PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+
+ASK {
+    $encounter xb:consentBasis ?consent .
+    ?consent xb:consentStatus xb:ConsentStatusGranted .
+    OPTIONAL { ?consent xb:consentValidUntil ?until }
+    FILTER ( !BOUND(?until) || ?until > $now )
+}

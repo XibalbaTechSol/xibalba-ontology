@@ -1,0 +1,11 @@
+# ASK -- is this order within the 5% equity risk boundary?
+#
+# Placeholder: $order (IRI). Truth-layer twin of the trade-order shape.
+
+PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+
+ASK {
+    $order a xb:Order ;
+           xb:riskFraction ?risk .
+    FILTER ( ?risk >= 0 && ?risk <= 0.05 )
+}

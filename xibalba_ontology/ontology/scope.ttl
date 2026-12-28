@@ -5,9 +5,16 @@
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
 @prefix prov: <http://www.w3.org/ns/prov#> .
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+<https://ontology.xibalba.solutions/scope> a owl:Ontology ;
+    dcterms:title "Integrity Protocol Scope Ontology" ;
+    dcterms:description "Subject, identity, principal, instance, account, workspace and namespace scope. An xb:Agent is itself an xb:Subject; credentials prove subjects." ;
+    owl:versionInfo "0.8.0" ;
+    owl:imports <https://ontology.xibalba.solutions/imports> .
 
 # ---------------------------------------------------------------------------
-# v0.6 -- subject, identity, principal, instance.
+# v0.6/v0.8 -- subject, identity, principal, instance.
 #
 # Section 9 put five different questions in one graph. This module separates
 # them and forbids inferring one from another:
@@ -30,10 +37,12 @@ xb:Subject a owl:Class ;
 
 xb:Person a owl:Class ;
     rdfs:subClassOf xb:Subject, xb:Principal, foaf:Person ;
-    rdfs:label "Person" .
+    owl:disjointWith xb:SoftwareAgent ;
+    rdfs:label "Person" ;
+    rdfs:comment "A durable human actor. xb:HumanAgent (a person acting as an agent) is a subclass; a person who never acts as an agent is a Person only. Disjoint from software agents." .
 
 xb:Organization a owl:Class ;
-    rdfs:subClassOf xb:Subject, xb:Principal, foaf:Organization ;
+    rdfs:subClassOf xb:Subject, xb:Principal, foaf:Organization, prov:Organization ;
     rdfs:label "Organization" .
 
 xb:ServiceAccount a owl:Class ;
@@ -47,7 +56,11 @@ xb:Device rdfs:subClassOf xb:Subject .
 # Identity: a credential, not a person
 # ---------------------------------------------------------------------------
 
-xb:Identity rdfs:subClassOf prov:Entity .
+xb:Identity a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    owl:disjointWith xb:Subject, xb:Principal ;
+    rdfs:label "Cryptographic identity" ;
+    rdfs:comment "The key-bearing credential of a subject (Ed25519 or hybrid post-quantum signing RFC 8785 canonical JSON intents). A credential proves a subject; it is neither the subject nor a principal. Defined here once; integrity-core.ttl carries no second definition." .
 
 xb:hasSubject a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:domain xb:Identity ;
@@ -165,30 +178,19 @@ xb:workspaceOf a owl:ObjectProperty, owl:FunctionalProperty ;
 # ---------------------------------------------------------------------------
 
 xb:DidClassSubject a owl:NamedIndividual, xb:DidClass ;
-    owl:sameAs xb:SubjectId ;
-    rdfs:label "subject DID class" .
+    rdfs:label "subject DID class" ;
+    rdfs:comment "Durable logical-agent identifier, did:integrity:agent:<26 base32>. Not derived from a key; survives credential rotation." .
 
 xb:DidClassKey a owl:NamedIndividual, xb:DidClass ;
-    owl:sameAs xb:LegacyKeyId ;
-    rdfs:label "key DID class" .
+    rdfs:label "key DID class" ;
+    rdfs:comment "Verification-key pointer, did:integrity:<64 hex>. Cannot survive key rotation and is never promoted to a subject." .
 
-xb:did owl:deprecated true ;
-    rdfs:comment "Deprecated in v0.6: use xb:currentDid on the agent and xb:identityDid on the active credential." .
-
-xb:withinTenant owl:deprecated true ;
-    rdfs:comment "Deprecated in v0.6: xb:FleetMembership is the only agent-to-tenant relation." .
-
-xb:controls owl:deprecated true ;
-    rdfs:comment "Deprecated in v0.6: use the non-functional xb:controlledBy from agent to principal." .
-
-xb:accountOf owl:deprecated true ;
-    rdfs:comment "Deprecated in v0.6: an account is not a tenant; use xb:AccountMembership." .
-
-xb:ownedByOperator owl:deprecated true ;
-    rdfs:comment "Deprecated in v0.6: use xb:represents." .
-
-xb:Operator owl:deprecated true ;
-    rdfs:comment "Deprecated in v0.6: operator is a role (xb:OperatorRole), not an identity class." .
+# v0.8 removed the deprecated v0.6-overlap terms entirely: xb:did,
+# xb:withinTenant, xb:controls, xb:accountOf, xb:ownedByOperator, the
+# xb:Operator class, and the v0.5 DidClass names SubjectId/LegacyKeyId.
+# Canonical replacements: xb:currentDid / xb:identityDid, xb:FleetMembership,
+# xb:controlledBy, xb:AccountMembership, xb:represents, xb:OperatorRole,
+# xb:DidClassSubject / xb:DidClassKey.
 
 # ---------------------------------------------------------------------------
 # Namespace scope and containment (§10.2 / §10.7)
@@ -253,3 +255,83 @@ xb:inRun a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:domain xb:OtelSpan ;
     rdfs:range xb:AgentRun ;
     rdfs:label "in run" .
+
+# ---------------------------------------------------------------------------
+# ERC-8004 passport binding (v0.7)
+#
+# The on-chain passport is a credential of a subject, never the subject.
+# A token id is unique only within (registry, chain), ownership can transfer,
+# and the same durable agent may hold bindings on several chains. Keying a
+# fleet by token id would reintroduce exactly the drift that xb:Subject exists
+# to remove, so the binding hangs off xb:hasSubject and nothing else.
+# ---------------------------------------------------------------------------
+
+xb:Erc8004Identity a owl:Class ;
+    rdfs:subClassOf xb:Identity ;
+    owl:hasKey ( xb:erc8004Registry xb:chainId xb:erc8004TokenId ) ;
+    rdfs:label "ERC-8004 identity binding" ;
+    rdfs:comment "One ERC-8004 passport credential (identity registry token) bound to a durable subject. It is an xb:Identity: it proves a subject, it is not the subject and never an agent." .
+
+xb:Erc8004Identity owl:disjointWith xb:Subject .
+
+xb:erc8004Registry a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Erc8004Identity ;
+    rdfs:range xsd:string ;
+    rdfs:label "ERC-8004 identity registry" ;
+    rdfs:comment "0x-prefixed identity-registry contract address. Chain-scoped: always paired with xb:chainId." .
+
+xb:chainId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Erc8004Identity ;
+    rdfs:range xsd:nonNegativeInteger ;
+    rdfs:label "chain id" ;
+    rdfs:comment "EIP-155 chain id (84532 for Base Sepolia). A token id is only unique within (registry, chain)." .
+
+xb:erc8004TokenId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Erc8004Identity ;
+    rdfs:range xsd:nonNegativeInteger ;
+    rdfs:label "ERC-8004 token id" ;
+    rdfs:comment "The passport token id. A number, never a DID and never a fleet key." .
+
+xb:registrationUri a owl:DatatypeProperty ;
+    rdfs:domain xb:Erc8004Identity ;
+    rdfs:range xsd:string ;
+    rdfs:label "registration URI" .
+
+xb:registrationSha256 a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Erc8004Identity ;
+    rdfs:range xsd:string ;
+    rdfs:label "registration sha256" ;
+    rdfs:comment "Digest of the registration document, so a mutable URI cannot silently change what was verified." .
+
+xb:nftOwner a owl:DatatypeProperty ;
+    rdfs:domain xb:Erc8004Identity ;
+    rdfs:range xsd:string ;
+    rdfs:label "NFT owner" ;
+    rdfs:comment "Owner of the passport token. Ownership can transfer; it is custody of the credential, not the subject's identity." .
+
+xb:agentWallet a owl:DatatypeProperty ;
+    rdfs:domain xb:Erc8004Identity ;
+    rdfs:range xsd:string ;
+    rdfs:label "agent wallet" .
+
+xb:bindingState a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Erc8004Identity ;
+    rdfs:range xb:BindingState ;
+    rdfs:label "binding state" .
+
+xb:BindingState a owl:Class ;
+    rdfs:label "Binding state" .
+
+xb:BindingVerified a owl:NamedIndividual, xb:BindingState ;
+    rdfs:label "verified" .
+
+xb:BindingPending a owl:NamedIndividual, xb:BindingState ;
+    rdfs:label "pending" .
+
+xb:BindingRevoked a owl:NamedIndividual, xb:BindingState ;
+    rdfs:label "revoked" .
+
+xb:verifiedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Erc8004Identity ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "verified at" .

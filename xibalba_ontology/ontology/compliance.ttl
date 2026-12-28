@@ -1,0 +1,140 @@
+@prefix xb:     <https://ontology.xibalba.solutions/ns#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+# ---------------------------------------------------------------------------
+# Integrity Protocol Compliance Ontology
+#
+# Graduates evidence-export.md Phase B (reason_code/intent_type -> control)
+# into the TBox: a decision's string reason_code maps, via a reified
+# xb:ControlMapping, to a formal xb:Control in a xb:ComplianceFramework,
+# optionally under the xb:PolicyPack whose controls.yaml declares it.
+# Findings attach the mapping to a subject (agent, span, encounter, order);
+# evidence reports collect findings for one agent/framework/date range.
+# ---------------------------------------------------------------------------
+
+<https://ontology.xibalba.solutions/compliance> a owl:Ontology ;
+    dcterms:title "Integrity Protocol Compliance Ontology" ;
+    dcterms:description "Compliance frameworks, controls, reason-code mappings, findings and evidence reports (evidence-export Phase B)." ;
+    owl:versionInfo "0.8.0" ;
+    owl:imports <https://ontology.xibalba.solutions/imports> ,
+        <https://ontology.xibalba.solutions/integrity-core> .
+
+xb:ComplianceFramework a owl:Class ;
+    rdfs:subClassOf skos:ConceptScheme ;
+    rdfs:label "Compliance framework" ;
+    rdfs:comment "A control framework an auditor can ask for (HIPAA, SOC 2, ISO/IEC 42001)." .
+
+xb:FrameworkHIPAA a owl:NamedIndividual, xb:ComplianceFramework ; rdfs:label "HIPAA" .
+xb:FrameworkSOC2 a owl:NamedIndividual, xb:ComplianceFramework ; rdfs:label "SOC 2" .
+xb:FrameworkISO42001 a owl:NamedIndividual, xb:ComplianceFramework ; rdfs:label "ISO/IEC 42001" .
+
+xb:Control a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "Control" ;
+    rdfs:comment "One formal control in one framework (packs/*/controls.yaml keys)." .
+
+xb:controlId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Control ;
+    rdfs:range xsd:string ;
+    rdfs:label "control id" ;
+    rdfs:comment "Formal control identifier as written in controls.yaml (e.g. HIPAA-164.312(a)(1), SOC2-CC6.1)." .
+
+xb:controlTitle a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Control ; rdfs:range xsd:string ; rdfs:label "control title" .
+
+xb:controlFramework a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Control ;
+    rdfs:range xb:ComplianceFramework ;
+    rdfs:label "control framework" .
+
+xb:controlPack a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Control ;
+    rdfs:range xb:PolicyPack ;
+    rdfs:label "control pack" ;
+    rdfs:comment "The signed policy pack whose controls.yaml declares this control." .
+
+xb:ControlMapping a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Control mapping" ;
+    rdfs:comment "Reified reason_code/intent_type -> control map entry (evidence-export Phase B). Reified because the map is versioned and pack-scoped." .
+
+xb:mappingReasonCode a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ControlMapping ;
+    rdfs:range xsd:string ;
+    rdfs:label "mapping reason code" ;
+    rdfs:comment "BCC decision reason_code (e.g. access_control, NO_ACTIVE_BAA)." .
+
+xb:mappingIntentType a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ControlMapping ; rdfs:range xsd:string ; rdfs:label "mapping intent type" .
+
+xb:mappingControl a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ControlMapping ;
+    rdfs:range xb:Control ;
+    rdfs:label "mapping control" .
+
+xb:mappingPack a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ControlMapping ;
+    rdfs:range xb:PolicyPack ;
+    rdfs:label "mapping pack" .
+
+xb:mappingVersion a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ControlMapping ; rdfs:range xsd:string ; rdfs:label "mapping version" .
+
+xb:ComplianceFinding a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Compliance finding" ;
+    rdfs:comment "One assessed subject against one control via one reason code." .
+
+xb:findingControl a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ComplianceFinding ;
+    rdfs:range xb:Control ;
+    rdfs:label "finding control" .
+
+xb:findingSubject a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ComplianceFinding ;
+    rdfs:range owl:Thing ;
+    rdfs:label "finding subject" ;
+    rdfs:comment "The assessed node: an agent, span, receipt, encounter, or order." .
+
+xb:FindingStatus a owl:Class ; rdfs:label "Finding status" .
+xb:findingStatus a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ComplianceFinding ;
+    rdfs:range xb:FindingStatus ;
+    rdfs:label "finding status" .
+xb:FindingStatusCompliant a owl:NamedIndividual, xb:FindingStatus ; rdfs:label "compliant" .
+xb:FindingStatusNonCompliant a owl:NamedIndividual, xb:FindingStatus ; rdfs:label "non-compliant" .
+xb:FindingStatusNotApplicable a owl:NamedIndividual, xb:FindingStatus ; rdfs:label "not applicable" .
+
+xb:findingReasonCode a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ComplianceFinding ; rdfs:range xsd:string ; rdfs:label "finding reason code" .
+
+xb:EvidenceReport a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Evidence report" ;
+    rdfs:comment "An oracle-signed evidence export for one agent and framework (evidence-export Phase C attaches here)." .
+
+xb:reportAgent a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:EvidenceReport ; rdfs:range xb:Agent ; rdfs:label "report agent" .
+
+xb:reportFramework a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:EvidenceReport ; rdfs:range xb:ComplianceFramework ; rdfs:label "report framework" .
+
+xb:hasFinding a owl:ObjectProperty ;
+    rdfs:domain xb:EvidenceReport ;
+    rdfs:range xb:ComplianceFinding ;
+    rdfs:label "has finding" .
+
+xb:reportGeneratedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:EvidenceReport ; rdfs:range xsd:dateTime ; rdfs:label "report generated at" .
+
+xb:reportSignedBy a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:EvidenceReport ;
+    rdfs:range xb:Identity ;
+    rdfs:label "report signed by" ;
+    rdfs:comment "The oracle signing identity. The report is attributable; its strength still comes from anchored receipts, which findings link to." .

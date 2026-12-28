@@ -23,7 +23,7 @@
 <https://ontology.xibalba.solutions/telemetry> a owl:Ontology ;
     dcterms:title "Integrity Protocol Telemetry Ontology" ;
     dcterms:description "Agent session, run, step, and OTel span vocabulary, with the step kinds the inference loop records." ;
-    owl:versionInfo "0.6.0" ;
+    owl:versionInfo "0.8.0" ;
     owl:imports <https://ontology.xibalba.solutions/imports> .
 
 # ---------------------------------------------------------------------------
@@ -37,7 +37,7 @@ xb:ExecutionSpan a owl:Class ;
 
 xb:OtelSpan a owl:Class ;
     rdfs:subClassOf prov:Activity ;
-    owl:disjointWith xb:ActionProposal ;
+    owl:disjointWith xb:ActionProposal, xb:Span, xb:ExecutionSpan ;
     rdfs:label "OTel span" ;
     rdfs:comment "One observability span. Its attributes are untrusted input: they may describe an action but never authorize one." .
 

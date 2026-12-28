@@ -144,28 +144,174 @@ def _deployment_scope_uri(value: Any) -> URIRef:
     )
 
 
+def _did_class_uri(did: Any) -> URIRef:
+    """Canonical DidClass individual for a DID string (v0.8)."""
+    text = str(did).strip()
+    if text.startswith("did:integrity:agent:"):
+        return XB.DidClassSubject
+    return XB.DidClassKey
+
+
+def did_class_for_did(did: Any) -> URIRef:
+    """Public alias: the xb:DidClass individual for ``did``."""
+    return _did_class_uri(did)
+
+
+def _slug(value: Any) -> str:
+    return str(value).strip().replace(" ", "-").lower()
+
+
+def _identity_node(graph: Graph, agent_node: URIRef, did: Any) -> URIRef:
+    """Emit the credential node for an agent and link it active.
+
+    The agent node IS the subject (xb:Agent ⊑ xb:Subject): the credential's
+    hasSubject is the agent itself, never a separate subject node.
+    """
+    tail = str(did).rsplit(":", 1)[-1][:24] or _slug(agent_node.rsplit("/", 1)[-1])
+    node = XBI[f"identity/{tail}"]
+    graph.add((node, RDF.type, XB.Identity))
+    graph.add((node, XB.hasSubject, agent_node))
+    graph.add((node, XB.identityDid, Literal(str(did), datatype=XSD.string)))
+    graph.add((node, XB.didClass, _did_class_uri(did)))
+    graph.add((agent_node, XB.hasIdentity, node))
+    graph.add((agent_node, XB.activeIdentity, node))
+    return node
+
+
+_HARNESS_INDIVIDUALS = {
+    "antigravity": XB.AntigravityHarness,
+    "claudecode": XB.ClaudeCodeHarness,
+    "codex": XB.CodexHarness,
+    "hermes": XB.HermesHarness,
+    "daemon": XB.DaemonHarness,
+    "custom": XB.CustomHarness,
+}
+
+_ROLE_INDIVIDUALS = {
+    "orchestrator": XB.OrchestratorRole,
+    "engineeringharness": XB.EngineeringHarnessRole,
+    "endpointenforcer": XB.EndpointEnforcerRole,
+    "cloudreasoner": XB.CloudReasonerRole,
+    "domainagent": XB.DomainAgentRole,
+    "quantagent": XB.QuantAgentRole,
+}
+
+
+def _vocab_uri(value: Any, known: dict[str, URIRef], *, kind: str) -> URIRef:
+    if isinstance(value, URIRef):
+        return value
+    text = str(value).strip()
+    if text.startswith(("http://", "https://")):
+        return URIRef(text)
+    key = text.rsplit("#", 1)[-1].rsplit(":", 1)[-1].lower()
+    key = key.replace("_", "").replace("-", "").replace(" ", "")
+    if key in known:
+        return known[key]
+    node = XBI[f"{kind}/{_slug(text)}"]
+    return node
+
+
+def _add_instance(graph: Graph, agent_node: URIRef, payload: Any) -> URIRef | None:
+    """Emit an xb:AgentInstance when placement fields are present.
+
+    Placement (host, scope, start/end) is a fact about the running instance,
+    not the durable agent: v0.8 never puts runsOn on the agent node.
+    """
+    host = _get(payload, "runs_on", "runsOn", "host", "host_name", "hostName", "device_id")
+    instance_id = _get(payload, "instance_id", "instanceId")
+    started = _dt(_get(payload, "instance_started_at", "started_at", "startedAt"))
+    if not (host or instance_id or started):
+        return None
+    tail = str(agent_node).rsplit("/", 1)[-1].rsplit(":", 1)[-1][:24]
+    suffix = _slug(instance_id or _get(payload, "host_name", "hostName", "host", default="instance"))
+    node = XBI[f"instance/{tail}-{suffix}"]
+    graph.add((node, RDF.type, XB.AgentInstance))
+    graph.add((node, XB.instanceOf, agent_node))
+    if host:
+        graph.add((node, XB.runsOn, _host_node(graph, host)))
+    scope = _get(payload, "deployment_scope", "deploymentScope", "instance_deployment_scope")
+    if scope:
+        graph.add((node, XB.deploymentScope, _deployment_scope_uri(scope)))
+    if started is not None:
+        graph.add((node, XB.startedAt, started))
+    ended = _dt(_get(payload, "instance_ended_at", "ended_at", "endedAt"))
+    if ended is not None:
+        graph.add((node, XB.endedAt, ended))
+    return node
+
+
 def _add_agent(graph: Graph, agent: Any, tenant: Any = None) -> URIRef:
+    """Project an agent payload (v0.8 canonical terms).
+
+    Emits xb:currentDid + an xb:Identity credential linked via
+    activeIdentity/hasIdentity, optional harness/role/synthetic/agentClass/
+    handle, controlledBy/actsFor when a principal is named, and an
+    xb:AgentInstance when placement fields are present. ``tenant`` is
+    accepted for call-site compatibility but emits NO agent->tenant edge:
+    tenancy is FleetMembership (see membership_to_graph).
+    """
     node = agent_uri(agent)
     graph.add((node, RDF.type, XB.Agent))
+    graph.add((node, RDF.type, XB.Subject))
 
-    did = _get(agent, "did", "agent_did")
+    did = _get(agent, "did", "agent_did", "current_did", "currentDid")
     if did:
-        graph.add((node, XB.did, Literal(str(did), datatype=XSD.string)))
+        graph.add((node, XB.currentDid, Literal(str(did), datatype=XSD.string)))
+        graph.add((node, XB.didClass, _did_class_uri(did)))
+        _identity_node(graph, node, did)
+        key_alg = _get(agent, "key_algorithm", "keyAlgorithm")
+        if key_alg:
+            ident = [o for o in graph.objects(node, XB.activeIdentity)][0]
+            graph.add((ident, XB.keyAlgorithm, Literal(str(key_alg))))
 
     name = _get(agent, "display_name", "displayName", "name")
     if name:
         graph.add((node, XB.displayName, Literal(str(name))))
 
-    tenant_ref = tenant or _get(agent, "tenant_id", "tenantId", "tenant")
-    if tenant_ref:
-        graph.add((node, XB.withinTenant, tenant_uri(tenant_ref)))
+    handle = _get(agent, "handle", "xns_handle")
+    if handle:
+        graph.add((node, XB.handle, Literal(str(handle))))
 
-    host = _get(agent, "runs_on", "runsOn", "host", "host_name", "hostName", "device_id")
-    if host:
-        graph.add((node, XB.runsOn, _host_node(graph, host)))
+    harness = _get(agent, "harness")
+    if harness:
+        hnode = _vocab_uri(harness, _HARNESS_INDIVIDUALS, kind="harness")
+        if hnode not in _HARNESS_INDIVIDUALS.values():
+            graph.add((hnode, RDF.type, XB.Harness))
+        graph.add((node, XB.harness, hnode))
+
+    role = _get(agent, "agent_role", "agentRole", "role")
+    if role:
+        rnode = _vocab_uri(role, _ROLE_INDIVIDUALS, kind="role")
+        if rnode not in _ROLE_INDIVIDUALS.values():
+            graph.add((rnode, RDF.type, XB.AgentRole))
+        graph.add((node, XB.agentRole, rnode))
+
+    agent_class = _get(agent, "agent_class", "agentClass")
+    if agent_class:
+        graph.add((node, XB.agentClass, Literal(str(agent_class))))
+
+    synthetic = _get(agent, "synthetic")
+    if synthetic is not None:
+        truthy = synthetic if isinstance(synthetic, bool) else str(synthetic).strip().lower() in {"true", "1", "yes"}
+        graph.add((node, XB.synthetic, Literal(truthy, datatype=XSD.boolean)))
+
+    principal = _get(agent, "controlled_by", "controlledBy", "principal", "owner", "operator")
+    if principal is not None:
+        graph.add((node, XB.controlledBy, _principal_node(graph, principal)))
+    acts_for = _get(agent, "acts_for", "actsFor")
+    if acts_for is not None:
+        graph.add((node, XB.actsFor, _principal_node(graph, acts_for)))
+
+    instance_payload = _get(agent, "instance")
+    if isinstance(instance_payload, Mapping) or hasattr(instance_payload, "model_dump") or hasattr(instance_payload, "dict"):
+        instance = _add_instance(graph, node, instance_payload)
+    else:
+        instance = _add_instance(graph, node, agent)
 
     scope = _get(agent, "deployment_scope", "deploymentScope")
-    if scope:
+    if scope and instance is None:
+        # No instance node was built from placement fields; the scope on the
+        # durable agent is still expressible (Agent is in the domain union).
         graph.add((node, XB.deploymentScope, _deployment_scope_uri(scope)))
 
     return node
@@ -212,11 +358,17 @@ def membership_to_graph(
 
         raw_state = _get(agent, "registration_state", "registrationState", "state", default=state)
         state_node = {
-            "registered": XB.Registered,
-            "pending": XB.PendingVerification,
-            "pending_verification": XB.PendingVerification,
-            "expired": XB.Expired,
-        }.get(str(raw_state or "registered").lower().replace(" ", "_"), XB.Registered)
+            "registered": XB.RegistrationStateRegistered,
+            "registrationstateregistered": XB.RegistrationStateRegistered,
+            "pending": XB.RegistrationStatePendingVerification,
+            "pending_verification": XB.RegistrationStatePendingVerification,
+            "registrationstatependingverification": XB.RegistrationStatePendingVerification,
+            "expired": XB.RegistrationStateExpired,
+            "registrationstateexpired": XB.RegistrationStateExpired,
+        }.get(
+            str(raw_state or "registered").lower().replace(" ", "_").replace("-", ""),
+            XB.RegistrationStateRegistered,
+        )
         graph.add((membership, XB.registrationState, state_node))
 
         enrolled = _dt(_get(agent, "enrolled_at", "enrolledAt", "created_at", "createdAt"))
@@ -226,6 +378,19 @@ def membership_to_graph(
         seen = _dt(_get(agent, "last_seen_at", "lastSeenAt", "updated_at", "updatedAt"))
         if seen is not None:
             graph.add((membership, XB.lastSeenAt, seen))
+
+        liveness = _get(agent, "liveness_state", "livenessState", "liveness")
+        if liveness is not None:
+            lmap = {
+                "active": XB.LivenessActive,
+                "idle": XB.LivenessIdle,
+                "enforcing": XB.LivenessEnforcing,
+                "quarantined": XB.LivenessQuarantined,
+                "unknown": XB.LivenessUnknown,
+            }
+            lnode = lmap.get(str(liveness).lower().replace("_", "").replace("-", ""))
+            if lnode is not None:
+                graph.add((membership, XB.livenessState, lnode))
 
     return graph
 
@@ -291,9 +456,14 @@ def receipt_to_graph(receipt: Any) -> Graph:
         graph.add((node, XB.merkleLeafIndex, Literal(int(index), datatype=XSD.nonNegativeInteger)))
 
     state = str(_get(receipt, "anchor_state", "anchorState", default="pending")).lower()
-    state_node = {"anchored": XB.Anchored, "pending": XB.Pending, "failed": XB.Failed}.get(
-        state, XB.Pending
-    )
+    state_node = {
+        "anchored": XB.AnchorStateAnchored,
+        "anchorstateanchored": XB.AnchorStateAnchored,
+        "pending": XB.AnchorStatePending,
+        "anchorstatepending": XB.AnchorStatePending,
+        "failed": XB.AnchorStateFailed,
+        "anchorstatefailed": XB.AnchorStateFailed,
+    }.get(state.replace("_", "").replace("-", ""), XB.AnchorStatePending)
     graph.add((node, XB.anchorState, state_node))
 
     tx = _get(receipt, "anchor_tx_hash", "anchorTxHash", "tx_hash")
@@ -373,7 +543,11 @@ def _entity_uri(value: Any, *, kind: str) -> URIRef:
 
 
 def _principal_node(graph: Graph, value: Any, *, tenant: Any = None) -> URIRef:
-    """Resolve a principal (agent mapping, DID, IRI, or name) to a node."""
+    """Resolve a principal (agent mapping, DID, IRI, or name) to a node.
+
+    v0.8: DIDs become currentDid + credential (no xb:did, no tenant edge;
+    ``tenant`` is accepted for call-site compatibility and ignored).
+    """
     if isinstance(value, URIRef):
         return value
     if isinstance(value, Mapping) or hasattr(value, "model_dump") or hasattr(value, "dict"):
@@ -384,15 +558,13 @@ def _principal_node(graph: Graph, value: Any, *, tenant: Any = None) -> URIRef:
     if text.startswith("did:"):
         node = URIRef(text)
         graph.add((node, RDF.type, XB.Agent))
-        graph.add((node, XB.did, Literal(text, datatype=XSD.string)))
-        if tenant is not None:
-            graph.add((node, XB.withinTenant, tenant_uri(tenant)))
+        graph.add((node, XB.currentDid, Literal(text, datatype=XSD.string)))
+        graph.add((node, XB.didClass, _did_class_uri(text)))
+        _identity_node(graph, node, text)
         return node
     node = XBI[f"agent/{text.replace(' ', '-').lower()}"]
     graph.add((node, RDF.type, XB.Agent))
     graph.add((node, XB.displayName, Literal(text)))
-    if tenant is not None:
-        graph.add((node, XB.withinTenant, tenant_uri(tenant)))
     return node
 
 

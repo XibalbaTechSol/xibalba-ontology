@@ -42,15 +42,43 @@ def tenant(node: URIRef | None = None) -> URIRef:
     return node
 
 
+def did_class_uri(did: str) -> URIRef:
+    return XB.DidClassSubject if did.startswith("did:integrity:agent:") else XB.DidClassKey
+
+
+def add_tenant(graph: Graph) -> URIRef:
+    from rdflib.namespace import RDFS
+
+    node = tenant()
+    graph.add((node, RDF.type, XB.Tenant))
+    graph.add((node, RDFS.label, Literal(TENANT)))
+    return node
+
+
+def add_identity(graph: Graph, agent_node: URIRef, did: str) -> URIRef:
+    """Credential node for an agent (agent IS the subject, v0.8)."""
+    tail = did.rsplit(":", 1)[-1][:24]
+    node = XBI[f"identity/{tail}"]
+    graph.add((node, RDF.type, XB.Identity))
+    graph.add((node, XB.hasSubject, agent_node))
+    graph.add((node, XB.identityDid, Literal(did)))
+    graph.add((node, XB.didClass, did_class_uri(did)))
+    graph.add((agent_node, XB.hasIdentity, node))
+    graph.add((agent_node, XB.activeIdentity, node))
+    return node
+
+
 def add_agent(graph: Graph, *, did: str = DID, name: str = "hermes", with_tenant: bool = True) -> URIRef:
     node = URIRef(did)
     graph.add((node, RDF.type, XB.Agent))
-    graph.add((node, XB.did, Literal(did)))
+    graph.add((node, RDF.type, XB.Subject))
+    graph.add((node, XB.currentDid, Literal(did)))
+    graph.add((node, XB.didClass, did_class_uri(did)))
     graph.add((node, XB.displayName, Literal(name)))
+    add_identity(graph, node, did)
     if with_tenant:
-        tnode = tenant()
-        graph.add((tnode, RDF.type, XB.Tenant))
-        graph.add((node, XB.withinTenant, tnode))
+        # v0.8: tenancy is FleetMembership only; ensure the tenant node exists.
+        add_tenant(graph)
     return node
 
 
@@ -66,14 +94,14 @@ def add_membership(
     key: str = "m1",
     agent_node: URIRef,
     surface: str = "shield",
-    state: URIRef = XB.Registered,
+    state: URIRef = XB.RegistrationStateRegistered,
     with_observed: bool = True,
     asserted_by: str | None = "shield-store",
 ) -> URIRef:
     node = XBI[f"membership/{key}"]
     graph.add((node, RDF.type, XB.FleetMembership))
     graph.add((node, XB.memberAgent, agent_node))
-    graph.add((node, XB.memberOf, tenant()))
+    graph.add((node, XB.memberOf, add_tenant(graph)))
     graph.add((node, XB.registrationState, state))
     graph.add((node, XB.enrolledAt, dt()))
     if with_observed:
@@ -112,7 +140,7 @@ def span_graph(
     return graph
 
 
-def receipt_graph(*, state: URIRef = XB.Anchored, tx_hash: str | None = TX) -> Graph:
+def receipt_graph(*, state: URIRef = XB.AnchorStateAnchored, tx_hash: str | None = TX) -> Graph:
     graph = new_graph()
     span = XBI["span/s1"]
     graph.add((span, RDF.type, XB.Span))
@@ -203,8 +231,7 @@ def add_authority(
     graph.add((node, XB.grantedBy, grantor))
     graph.add((node, XB.grantedTo, agent_node))
     graph.add((node, XB.grantsActionClass, action_class))
-    tnode = tenant_node if tenant_node is not None else tenant()
-    graph.add((tnode, RDF.type, XB.Tenant))
+    tnode = tenant_node if tenant_node is not None else add_tenant(graph)
     graph.add((node, XB.grantTenant, tnode))
     if valid_from is not None:
         graph.add((node, XB.validFrom, dt(valid_from)))
@@ -225,6 +252,39 @@ def authority_graph(**kwargs) -> Graph:
 def add_control_zone(graph: Graph, *, agent_node: URIRef, zone: URIRef = XB.GreenZone) -> URIRef:
     graph.add((agent_node, XB.hasControlZone, zone))
     return agent_node
+
+
+def add_erc8004(
+    graph: Graph,
+    *,
+    agent_node: URIRef,
+    key: str = "passport-1",
+    registry: str = "0x72e21e44AdD6d6e7CAa02eaedF078630afC40819",
+    chain_id: int = 84532,
+    token_id: int = 10774,
+    state: URIRef = XB.BindingVerified,
+    verified_at: str | None = NOW,
+    with_token: bool = True,
+    extra_predicate: bool = False,
+) -> URIRef:
+    """Attach one ERC-8004 passport credential to a subject."""
+    from rdflib.namespace import XSD
+
+    node = XBI[f"erc8004/{key}"]
+    graph.add((node, RDF.type, XB.Erc8004Identity))
+    graph.add((node, XB.hasSubject, agent_node))
+    graph.add((node, XB.erc8004Registry, Literal(registry)))
+    graph.add((node, XB.chainId, Literal(chain_id, datatype=XSD.nonNegativeInteger)))
+    if with_token:
+        graph.add((node, XB.erc8004TokenId, Literal(token_id, datatype=XSD.nonNegativeInteger)))
+    graph.add((node, XB.bindingState, state))
+    if verified_at is not None:
+        graph.add((node, XB.verifiedAt, dt(verified_at)))
+    graph.add((node, XB.nftOwner, Literal("0x67bA5D723E1F5517afF7eb980E2f73a9e17aD556")))
+    graph.add((node, XB.registrationSha256, Literal("e" * 64)))
+    if extra_predicate:
+        graph.add((node, XB.merkleLeafIndex, Literal(0, datatype=XSD.nonNegativeInteger)))
+    return node
 
 
 def proposal_graph(

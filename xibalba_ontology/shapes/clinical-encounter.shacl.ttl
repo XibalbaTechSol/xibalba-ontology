@@ -42,6 +42,18 @@ xb:ClinicalEncounterShape a sh:NodeShape ;
         sh:message "An encounter must record exactly one start time." ;
     ] ;
     sh:property [
+        sh:path xb:encounterPractitioner ;
+        sh:maxCount 1 ;
+        sh:class xb:Practitioner ;
+        sh:message "An encounter names at most one responsible practitioner." ;
+    ] ;
+    sh:property [
+        sh:path xb:encounterType ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "An encounter records at most one type label." ;
+    ] ;
+    sh:property [
         sh:path prov:endedAtTime ;
         sh:maxCount 1 ;
         sh:datatype xsd:dateTime ;

@@ -1,0 +1,50 @@
+@prefix xb:  <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# ---------------------------------------------------------------------------
+# Gate -- trade order.
+#
+# xb:Order subclasses xb:ActionProposal, so shapes/action-proposal still
+# applies (one proposer, one class, one target, one intent hash). This file
+# adds the trading fields and the capital boundary: xb:riskFraction is the
+# fraction of portfolio equity at risk and may never exceed 0.05.
+# ---------------------------------------------------------------------------
+
+xb:OrderShape a sh:NodeShape ;
+    sh:targetClass xb:Order ;
+    sh:name "Trade order" ;
+    sh:description "One instrument, side and portfolio; positive quantity/notional; risk fraction within the 5% boundary." ;
+    sh:severity sh:Violation ;
+
+    sh:property [ sh:path xb:orderInstrument ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Instrument ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path xb:orderSide ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:OrderSide ] ;
+    sh:property [ sh:path xb:orderPortfolio ; sh:maxCount 1 ; sh:class xb:Portfolio ] ;
+    sh:property [ sh:path xb:orderStatus ; sh:maxCount 1 ; sh:class xb:OrderStatus ] ;
+    sh:property [ sh:path xb:orderQuantity ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path xb:orderPrice ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path xb:notionalValue ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minExclusive 0 ; sh:message "An order states a positive notional value." ] ;
+    sh:property [ sh:path xb:riskFraction ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 0.05 ; sh:message "Trade exceeds the 5% equity risk boundary." ] ;
+    sh:property [ sh:path xb:stopLossPct ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path xb:takeProfitPct ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ] .
+
+xb:PositionShape a sh:NodeShape ;
+    sh:targetClass xb:Position ;
+    sh:name "Position" ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path xb:positionPortfolio ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Portfolio ] ;
+    sh:property [ sh:path xb:positionInstrument ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Instrument ] ;
+    sh:property [ sh:path xb:positionQuantity ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ] ;
+    sh:property [ sh:path xb:notionalValue ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ] ;
+    sh:property [ sh:path xb:unrealizedPnl ; sh:maxCount 1 ; sh:datatype xsd:decimal ] .
+
+xb:TradeShape a sh:NodeShape ;
+    sh:targetClass xb:Trade ;
+    sh:name "Trade" ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path xb:tradeOrder ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Order ] ;
+    sh:property [ sh:path xb:tradePrice ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path xb:tradeQuantity ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minExclusive 0 ] ;
+    sh:property [ sh:path xb:notionalValue ; sh:maxCount 1 ; sh:datatype xsd:decimal ] ;
+    sh:property [ sh:path xb:realizedPnl ; sh:maxCount 1 ; sh:datatype xsd:decimal ] ;
+    sh:property [ sh:path xb:executedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] .

@@ -14,7 +14,7 @@ lists could not agree.
 
 | Problem | Without a shared vocabulary | With this package |
 |---|---|---|
-| Same agent, four names | namespace / device / agent / DID | one `xb:Agent` node, one `xb:did` |
+| Same agent, four names | namespace / device / agent / DID | one `xb:Agent` node, one `xb:currentDid` |
 | Fleet lists disagree | four ad-hoc queries | `xb:FleetMembership` + `fleet-parity.rq` |
 | Malformed span accepted | per-service validation drift | `sh:closed` span shape |
 | Provenance reconstructed by hand | log archaeology | PROV-O triples on write |
@@ -22,7 +22,7 @@ lists could not agree.
 ## Install
 
 ```bash
-pip install "xibalba-ontology[shacl] @ git+https://github.com/XibalbaTechSol/xibalba-ontology@v0.5.0"
+pip install "xibalba-ontology[shacl] @ git+https://github.com/XibalbaTechSol/xibalba-ontology@v0.8.0"
 ```
 
 Extras: `shacl` (validation), `store` (pyoxigraph), `adapters` (pydantic),
@@ -48,9 +48,17 @@ print(result.conforms, result.messages())
 validate(data, "agent-registration", raise_on_fail=True)  # -> GuardrailViolation
 ```
 
-Shapes available: `agent-registration`, `authority-grant`, `action-proposal`,
+Shapes available (26): `agent-registration`, `authority-grant`, `action-proposal`,
 `span`, `receipt`, `ais`, `fleet-projection`, `contact-submission`,
-`clinical-encounter`.
+`clinical-encounter`, `memory-record`, `memory-share`, `otel-span`,
+`scope-identity`, `namespace-scope`, `erc8004-binding`, `identity`, `tenant`,
+`host`, `policy-pack`, `control-zone`, `agent-activity`, `memory-source`,
+`clinical-record`, `immunity`, `trade-order`, `compliance`.
+
+ASK preconditions (10, behind `guard()`): `agent-registered`,
+`agent-owns-namespace`, `action-authorized`, `zone-permits-action`,
+`receipt-anchored`, `consent-active`, `bundle-active`,
+`order-risk-within-limit`, `control-mapped`, `memory-readable`.
 
 ### The action gate (PreToolUse)
 
@@ -97,7 +105,14 @@ then the pack decides.
 ```
 xibalba_ontology/
   ontology/integrity-core.ttl    TBox: xb: classes, properties, map to real artifacts
-  ontology/imports.ttl           FOAF, PROV-O, SKOS, schema.org, ODRL
+  ontology/scope.ttl             subject/identity/principal/instance, account, namespace scope
+  ontology/memory.ttl            memory sources/records, five axes, shares
+  ontology/telemetry.ttl         session/run/turn/step, OTel span vs execution span
+  ontology/clinical.ttl          FHIR-aligned clinical records (pca-os)
+  ontology/immunity.ttl          Shield mesh: descriptors, antibodies, bundles
+  ontology/trading.ttl           quant: portfolios, orders (proposals), positions, trades
+  ontology/compliance.ttl        frameworks, controls, mappings, findings, evidence reports
+  ontology/imports.ttl           FOAF, PROV-O, SKOS, schema.org, ODRL (manifest, not fetched)
   shapes/*.shacl.ttl             deterministic gates
   queries/*.rq                   ASK preconditions + fleet parity
   context/integrity.jsonld       JSON-LD @context for application/ld+json
@@ -126,6 +141,12 @@ xibalba_ontology/
 | `xb:ControlZone` | `prov:Entity` | oracle green/yellow/red ceiling over action classes |
 | `xb:Host` | `prov:Entity` | an endpoint machine agents run on (workstation, kiosk, cloud node) |
 | `xb:DedicatedLocal` / `xb:SharedCloud` | `xb:DeploymentScope` | one instance per endpoint vs one fleet-wide instance (`shield.cloud`) |
+| `xb:Erc8004Identity` | `xb:Identity` | on-chain passport credential bound to one subject |
+| `xb:Subject` / `xb:Identity` / `xb:Principal` / `xb:AgentInstance` | `prov:Agent`/`prov:Entity` | durable actor / credential / authority / one running process (v0.6 split) |
+| `xb:Patient`, `xb:Encounter`, `xb:Condition`, `xb:Observation`, `xb:MedicationRequest`, ... | `xb:Person`/`prov:Activity`/`prov:Entity` | FHIR-aligned clinical records (clinical.ttl) |
+| `xb:Antibody`, `xb:BehaviorDescriptor`, `xb:ImmunityBundle`, `xb:BundleRule` | `xb:EpisodicMemory`/`prov:Entity` | Shield mesh herd immunity, content-free (immunity.ttl) |
+| `xb:Order` (⊑ `xb:ActionProposal`), `xb:Position`, `xb:Trade`, `xb:Portfolio` | `xb:ActionProposal`/`prov:Entity` | quant trading under the same pre-execution gate (trading.ttl) |
+| `xb:Control`, `xb:ControlMapping`, `xb:ComplianceFinding`, `xb:EvidenceReport` | `skos:Concept`/`prov:Entity` | compliance frameworks + reason-code mapping (compliance.ttl) |
 
 Placement is first-class because Shield is a device security platform: a
 local enforcer is minted on its endpoint (`xb:runsOn` the host, `xb:DedicatedLocal`,
@@ -137,17 +158,28 @@ dedicated local appears only under its own endpoint's tenant, and an agent
 with no membership in the tenant never appears. There is no per-UI roster to
 drift — every surface projects the same memberships.
 
-Identity is a **functional** property: an agent has exactly one `xb:did`, one of
-two forms -- the durable v2 subject `did:integrity:agent:<26 base32>` or the
-legacy v1 key-derived `did:integrity:<64 hex>` -- with `xb:didClass` saying
-which trust model applies. That single constraint is what makes fleet parity
-provable instead of aspirational.
+Identity is a **functional** property: an agent has exactly one `xb:currentDid`
+(mirroring its active credential's `xb:identityDid`), one of two forms -- the
+durable v2 subject `did:integrity:agent:<26 base32>` or the legacy v1
+key-derived `did:integrity:<64 hex>` -- with `xb:didClass`
+(`xb:DidClassSubject`/`xb:DidClassKey`) saying which trust model applies.
+An `xb:Agent` is itself an `xb:Subject`; its credential proves the agent node.
+That single constraint is what makes fleet parity provable instead of
+aspirational.
 
-Control is separate from membership: `xb:controls` (Operator → Agent) is the
-authority relation, `xb:withinTenant` (Agent → Tenant) is where it serves, and
-`xb:memberOf` is the reified membership. A shared cloud agent can be a member of
+Control is separate from membership: `xb:controlledBy` (Agent → Principal) is
+the authority relation, and `xb:FleetMembership` (`xb:memberOf`) is the ONLY
+agent↔tenant relation -- where it serves. "Operator" is a tenant-scoped role
+(`xb:OperatorRole` via `xb:AccountMembership`), not an identity class. A shared cloud agent can be a member of
 many tenants while being controlled by exactly one operator, and
 `operator-fleet.rq` vs `account-fleet.rq` keeps those two questions apart.
+
+The ERC-8004 passport is a **credential, not an identity**: `xb:Erc8004Identity`
+is an `xb:Identity` bound to its owner by `xb:hasSubject`, and is unique only as
+`(xb:erc8004Registry, xb:chainId, xb:erc8004TokenId)`. A token can transfer, a
+registry can migrate, and one agent can hold passports on several chains, so
+nothing keys the fleet by token id. `agent-erc8004.rq` lists a subject's
+passports with their binding state.
 
 ## Guardrail mapping
 
@@ -165,6 +197,35 @@ Chain"), and why enforceable rules are SHACL-SPARQL rather than SWRL.
 
 ## Status
 
+- `v0.8.0` — **breaking cleanup + domain modules.** Removed every deprecated
+  alias: `xb:did`, `xb:withinTenant`, `xb:controls`, `xb:accountOf`,
+  `xb:ownedByOperator`, the `xb:Operator` class, bare state individuals
+  (`xb:Registered`, `xb:Anchored`, ...), `xb:SubjectId`/`xb:LegacyKeyId`,
+  and `xb:MemoryDocument`. Canonical replacements: `xb:currentDid`/
+  `xb:identityDid`, `xb:FleetMembership` only, `xb:controlledBy`,
+  `xb:AccountMembership`, `xb:represents`, `xb:OperatorRole`,
+  `<StateClass><Value>` individuals, `xb:MemorySource`/`xb:MemoryRecord`.
+  `xb:HumanAgent ⊑ xb:Person` links the two person models; new disjointness
+  axioms (Identity⊥Subject, Tenant⊥Agent, Host⊥Agent, OtelSpan⊥Span) and
+  `owl:hasKey` on the ERC-8004 composite. Eleven new shapes (`identity`,
+  `tenant`, `host`, `policy-pack`, `control-zone`, `agent-activity`,
+  `memory-source`, `clinical-record`, `immunity`, `trade-order`,
+  `compliance`), five new ASK preconditions (`consent-active`,
+  `bundle-active`, `order-risk-within-limit`, `control-mapped`,
+  `memory-readable`), complete JSON-LD @context (every defined term, with a
+  completeness test), domain adapters for identity/ERC-8004/account/memory/
+  AIS/clinical/immunity/trading/compliance/telemetry, deterministic
+  `ontology_version()`, and four new TBox modules: `clinical.ttl`
+  (FHIR-aligned), `immunity.ttl` (Shield mesh), `trading.ttl` (quant,
+  `xb:riskFraction` 5% boundary), `compliance.ttl` (evidence-export Phase B).
+  `load_graph()` docstrings now state honestly that `owl:imports` IRIs are a
+  manifest and are not fetched at runtime. Tag `v0.8.0` is the release pin
+  for consumers (supersedes raw-SHA pinning of `06f5f56`).
+- `v0.7.0` — ERC-8004 passports as credentials: `xb:Erc8004Identity` under
+  `xb:Identity`, `(registry, chainId, tokenId)` as the composite key,
+  `xb:bindingState` (`Verified`/`Pending`/`Revoked`), owner/wallet/registration
+  digest, the `erc8004-binding` closed shape (a verified binding must state
+  `xb:verifiedAt`) and `agent-erc8004.rq`.
 - `v0.5.0` — control and evidence: dual DID forms (`SubjectId`/`LegacyKeyId`),
   `xb:Operator` + `xb:controls` separated from `xb:withinTenant`,
   `xb:Account`, harness/role classification, `xb:synthetic`, observed

@@ -1,0 +1,23 @@
+# SELECT -- the ERC-8004 passport credentials bound to one durable subject.
+#
+# Placeholder: $subject (IRI, the durable actor)
+#
+# A subject may hold many passports (one per chain or registry) and a token may
+# transfer, so this query returns credentials, never "the agent's identity".
+# Binding state is returned, never filtered away here.
+
+PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+
+SELECT ?identity ?chainId ?registry ?tokenId ?state ?verifiedAt ?owner ?wallet
+WHERE {
+    ?identity a xb:Erc8004Identity ;
+              xb:hasSubject $subject ;
+              xb:chainId ?chainId ;
+              xb:erc8004Registry ?registry ;
+              xb:erc8004TokenId ?tokenId ;
+              xb:bindingState ?state .
+    OPTIONAL { ?identity xb:verifiedAt ?verifiedAt }
+    OPTIONAL { ?identity xb:nftOwner ?owner }
+    OPTIONAL { ?identity xb:agentWallet ?wallet }
+}
+ORDER BY ASC(?chainId) ASC(?tokenId)

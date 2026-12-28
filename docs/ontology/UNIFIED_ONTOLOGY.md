@@ -1,10 +1,11 @@
 # Unified Agent Memory & Telemetry Ontology
 
-Version: 0.6.0
+Version: 0.7.0
 Namespace: `https://ontology.xibalba.solutions/ns#` (`xb:`)
 Status: canonical. Supersedes the memory and trace vocabulary in v0.3.0, the
-fleet/control axis in §9 (v0.5), and the single-slot identity model with the
-subject/identity/principal/instance split in §10 (v0.6).
+fleet/control axis in §9 (v0.5), the single-slot identity model with the
+subject/identity/principal/instance split in §10 (v0.6), and — in v0.8 (§12) —
+every deprecated alias those sections carried.
 
 ## 1. Why this document exists
 
@@ -131,7 +132,7 @@ xb:StepKind                     # 8 named individuals
 | `provenance.doc_id` | `xb:derivedFrom xb:MemorySource` |
 | `supersedes_id` | `xb:supersedes` |
 
-`xb:withinTenant` stays reserved for agents. Memory records use `xb:ownedBy`
+Agents have no direct tenant edge since v0.8 (tenancy is `xb:FleetMembership`). Memory records use `xb:ownedBy`
 so RDFS reasoning cannot infer that a memory is an Agent.
 
 Embeddings, model keys, index names, and collection names are operational
@@ -156,11 +157,15 @@ private -> namespace -> tenant -> shared -> public
 
 ```text
 xibalba_ontology/ontology/
-  integrity-core.ttl   # header + actors, identity, execution, governance, clinical
-  identity_v06.ttl     # subject/identity/principal/instance, account memberships, workspaces
+  integrity-core.ttl   # header + actors, execution, fleet membership, placement, AIS, authority/gate
+  scope.ttl            # subject/identity/principal/instance, account memberships, workspaces, DID classes, ERC-8004
   memory.ttl           # memory sources/records, four types + thought, five axes, shares
   telemetry.ttl        # session/run/turn/step, OTel span, step kinds, evidence correlation
-  imports.ttl          # external vocabularies
+  clinical.ttl         # FHIR-aligned clinical records (pca-os) -- §12
+  immunity.ttl         # Shield mesh descriptors/antibodies/bundles -- §12
+  trading.ttl          # quant portfolios/orders/positions/trades -- §12
+  compliance.ttl       # frameworks/controls/mappings/findings/reports -- §12
+  imports.ttl          # external vocabulary manifest (declared, not fetched)
 ```
 
 `load_graph()` parses every `.ttl` in the directory and merges them, so module
@@ -170,12 +175,13 @@ boundaries are editorial, not semantic.
 
 - Classes are `CamelCase`; properties are `lowerCamel`; named individuals are
   `<StateClass><Value>` (`xb:AnchorStatePending`, `xb:VisibilityPrivate`).
-- `xb:MemoryDocument` is deprecated: it now means the raw source and is
-  equivalent to `xb:MemorySource`. Extracted knowledge is `xb:MemoryRecord`.
-- `xb:Pending`, `xb:Failed`, `xb:Anchored`, `xb:Registered`,
-  `xb:PendingVerification`, and `xb:Expired` remain as deprecated
-  `owl:sameAs` aliases for one release.
-- Deleting a term is a major version. Deprecating is a minor version.
+- `xb:MemoryDocument` was removed in v0.8. Raw material is `xb:MemorySource`;
+  extracted knowledge is `xb:MemoryRecord`.
+- All bare-name state aliases (`xb:Pending`, `xb:Anchored`, `xb:Registered`,
+  ...) were removed in v0.8. Only `<StateClass><Value>` individuals exist.
+- Deleting a term is a breaking release (v0.8 removed the v0.6 deprecations
+  in one coordinated cleanup). Deprecating is a minor version, and a
+  deprecation must name the release that removes it.
 
 ## 8. Archive
 
@@ -561,3 +567,122 @@ Never use one query to answer another's question.
    never raw memory.
 4. **Joint control?** Recommended yes, with `xb:assertedBy` on every controller
    edge.
+
+## 11. ERC-8004 passports (v0.7)
+
+ERC-8004 is an on-chain agent registry: an identity registry mints a passport
+token and reputation/validation registries attach feedback. It is a credential
+system, not an identity system.
+
+### 11.1 The passport is an Identity
+
+```text
+xb:Subject (durable)
+   ^
+   | xb:hasSubject (functional)
+xb:Erc8004Identity -- an xb:Identity
+   xb:erc8004Registry  "0x..."   \
+   xb:chainId          84532      > composite uniqueness
+   xb:erc8004TokenId   10774     /
+   xb:bindingState     xb:BindingVerified
+   xb:verifiedAt       ...
+   xb:nftOwner / xb:agentWallet / xb:registrationUri / xb:registrationSha256
+```
+
+A subject may hold many passports (one per chain or registry); a passport proves
+exactly one subject. `xb:nftOwner` is custody of the token, not the subject, and
+`xb:Erc8004Identity` is `owl:disjointWith xb:Subject`.
+
+### 11.2 Rules
+
+- Never key a fleet, namespace or grant by token id: the token is transferable.
+- A token id is meaningless without its registry and chain.
+- `xb:registrationSha256` pins what was verified at a mutable URI.
+- Binding state is returned, not filtered: a revoked passport is evidence of a
+  past binding, not a reason to hide the row.
+- Reputation and validation feedback are attestations (`xb:AisScore`,
+  `xb:Receipt`), not identity; they are not folded into the passport node.
+
+### 11.3 TTL delta
+
+- `scope.ttl`: `xb:Erc8004Identity`, ten properties, and the `xb:BindingState`
+  individuals `BindingVerified` / `BindingPending` / `BindingRevoked`.
+- New shape `shapes/erc8004-binding.shacl.ttl`; new query
+  `queries/agent-erc8004.rq`.
+- Version bump to 0.7.0.
+
+
+## 12. Breaking cleanup and domain modules (v0.8)
+
+### 12.1 Removed vocabulary (breaking)
+
+v0.8 deletes every term §9/§10 deprecated "for one release". Consumers were
+updated in the same effort; there is no compatibility shim.
+
+| Removed | Canonical replacement |
+|---|---|
+| `xb:did` | `xb:identityDid` on the credential; `xb:currentDid` mirrors it on the agent |
+| `xb:withinTenant` | `xb:FleetMembership` (`xb:memberOf`) — the only agent↔tenant relation |
+| `xb:controls` (functional, Operator→Agent) | `xb:controlledBy` (Agent→Principal, non-functional) |
+| `xb:accountOf`, `xb:ownedByOperator` | `xb:AccountMembership`, `xb:represents` |
+| `xb:Operator` (class) | `xb:OperatorRole` held via `xb:AccountMembership` |
+| `xb:Registered`/`PendingVerification`/`Expired` | `xb:RegistrationState*` |
+| `xb:Anchored`/`Pending`/`Failed` | `xb:AnchorState*` |
+| `xb:SubjectId`/`xb:LegacyKeyId` | `xb:DidClassSubject`/`xb:DidClassKey` |
+| `xb:MemoryDocument` | `xb:MemorySource` (raw) / `xb:MemoryRecord` (extracted) |
+
+Person modelling is linked, not duplicated: `xb:HumanAgent ⊑ xb:Person`
+(a person acting as an agent), `Person ⊑ Subject, Principal, foaf:Person`,
+both disjoint from `xb:SoftwareAgent`. An `xb:Agent` **is** its `xb:Subject`
+— never mint a separate subject node for an agent; the active credential's
+`xb:hasSubject` points at the agent node (the v0.6 shape that required
+`hasSubject` on the Agent node was backwards and is fixed).
+
+New axioms: `xb:Identity` disjoint `xb:Subject`/`xb:Principal`;
+`xb:Tenant` and `xb:Host` disjoint `xb:Agent`; `xb:OtelSpan` disjoint
+`xb:Span`/`xb:ExecutionSpan`; `owl:hasKey (erc8004Registry chainId
+erc8004TokenId)` on `xb:Erc8004Identity` (enforced in-graph by the
+duplicate-binding SHACL-SPARQL constraint).
+
+### 12.2 Coverage completed
+
+- Eleven new shapes: `identity`, `tenant`, `host`, `policy-pack`,
+  `control-zone`, `agent-activity`, `memory-source`, `clinical-record`,
+  `immunity`, `trade-order`, `compliance` (26 total).
+- Five new ASK preconditions: `consent-active`, `bundle-active`,
+  `order-risk-within-limit`, `control-mapped`, `memory-readable`
+  (10 total; time-sensitive ones take explicit `$now`).
+- JSON-LD `@context` regenerated over the whole TBox; a completeness test
+  fails if any defined term is missing (except `xb:startedAt`/`xb:endedAt`,
+  whose keys carry the `prov:` time aliases).
+- Adapters (`adapters/domain_rdf.py`) for identity, ERC-8004, account,
+  memory, AIS, clinical, immunity, trading, compliance and telemetry —
+  replacing per-consumer graph builders.
+- `load_graph()` honestly documents that `owl:imports` is a manifest of
+  declared IRIs, not fetched at runtime; `ontology_version()` reads the
+  core ontology IRI deterministically. The namespace IRI hosting itself
+  (DNS + static serving of these files) is specified in
+  `docs/ontology/NAMESPACE.md` — an ops action, not a code property.
+
+### 12.3 Domain modules
+
+- `clinical.ttl` — FHIR R5-aligned classes for pca-os (Patient,
+  Practitioner, Encounter, Consent+status, Condition, Observation incl.
+  WoundAssessment, MedicationRequest, AllergyIntolerance, CarePlan,
+  ClinicalNote (SOAP), AdvanceDirective, ServiceRequest, EligibilityCheck,
+  ElectronicVisitVerification, ClinicalIncident). String enums mirror the
+  pydantic models, which remain the field authority.
+- `immunity.ttl` — Shield mesh: content-free `BehaviorDescriptor`
+  (behavior/capability/target/lineage vocabularies), `Antibody`
+  (an `xb:EpisodicMemory`, pseudonymous reporter, mesh consent),
+  `ImmunityBundle`/`BundleRule`/`BundleProvenance` (signed, expiring,
+  DP-noised counts), `MeshContext` (annotation, never authority). Closed
+  shapes make raw-content leakage a violation, not a convention.
+- `trading.ttl` — quant: `xb:Order ⊑ xb:ActionProposal` so the existing
+  gate binds capital movement; `xb:riskFraction` with the 5% boundary
+  (shape + ASK), `notionalValue`, stop/take percentages, `Portfolio`,
+  `Instrument`, `Position`, `Trade`.
+- `compliance.ttl` — evidence-export Phase B graduated: `ComplianceFramework`
+  (HIPAA/SOC 2/ISO 42001 individuals), `Control`, reified `ControlMapping`
+  (reason_code/intent_type → control, pack-scoped, versioned),
+  `ComplianceFinding`, `EvidenceReport`.

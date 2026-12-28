@@ -1,0 +1,146 @@
+@prefix xb:   <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# ---------------------------------------------------------------------------
+# Gate -- Shield immunity mesh.
+#
+# Descriptor/bundle/rule shapes are CLOSED: the mesh privacy boundary is
+# that raw content (argv, paths, prompts, IPs) can never appear at all.
+# An undeclared predicate on a descriptor is exactly how raw content would
+# leak, so closedness is the enforcement, not tidiness. Antibody nodes also
+# carry memory-axis predicates (memory-record shape), so Antibody is not
+# closed; its mesh predicates are cardinalitied here.
+# ---------------------------------------------------------------------------
+
+xb:BehaviorDescriptorShape a sh:NodeShape ;
+    sh:targetClass xb:BehaviorDescriptor ;
+    sh:name "Behavior descriptor" ;
+    sh:description "Content-free classes only; closed shape." ;
+    sh:severity sh:Violation ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+
+    sh:property [ sh:path xb:behaviorClass ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:BehaviorClass ] ;
+    sh:property [ sh:path xb:hasCapability ; sh:class xb:Capability ; sh:maxCount 16 ] ;
+    sh:property [ sh:path xb:hasTargetClass ; sh:class xb:TargetClass ; sh:maxCount 8 ] ;
+    sh:property [ sh:path xb:hasLineageToken ; sh:class xb:LineageToken ; sh:maxCount 8 ] ;
+    sh:property [ sh:path xb:flowDirection ; sh:maxCount 1 ; sh:in ( "inbound" "outbound" "internal" ) ] ;
+    sh:property [ sh:path xb:flowDestClass ; sh:maxCount 1 ; sh:in ( "known_service" "unknown_infra" "internal_service" "cloud_provider" "local_resource" "unknown" ) ] ;
+    sh:property [ sh:path xb:flowPortClass ; sh:maxCount 1 ; sh:in ( "standard" "nonstandard" "unknown" ) ] ;
+    sh:property [ sh:path xb:descriptorAgentKind ; sh:maxCount 1 ; sh:in ( "mcp_tool" "llm_agent" "browser_agent" "coding_agent" "unknown" ) ] ;
+    sh:property [ sh:path xb:descriptorToolClass ; sh:maxCount 1 ; sh:in ( "shell" "filesystem" "http" "database" "browser" "code_exec" "unknown" ) ] ;
+    sh:property [ sh:path xb:descriptorModelClass ; sh:maxCount 1 ; sh:in ( "local" "frontier" "unknown" ) ] ;
+    sh:property [ sh:path xb:taintSource ; sh:maxCount 1 ; sh:in ( "untrusted_web" "untrusted_document" "tool_output" "user_input" "agent_memory" "unknown" ) ] ;
+    sh:property [ sh:path xb:taintSink ; sh:maxCount 1 ; sh:in ( "tool_exec" "shell" "network_egress" "file_write" "model_context" "unknown" ) ] ;
+    sh:property [ sh:path xb:slmConfidence ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 1 ] ;
+    sh:property [ sh:path xb:descriptorSaltId ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^[A-Za-z0-9._:-]{1,128}$" ] ;
+    sh:property [ sh:path xb:descriptorKMin ; sh:maxCount 1 ; sh:datatype xsd:nonNegativeInteger ; sh:minInclusive 1 ] .
+
+xb:AntibodyShape a sh:NodeShape ;
+    sh:targetClass xb:Antibody ;
+    sh:name "Antibody" ;
+    sh:description "One descriptor, one label, at least one evidence source, mesh consent stated." ;
+    sh:severity sh:Violation ;
+
+    sh:property [ sh:path xb:antibodyDescriptor ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:BehaviorDescriptor ] ;
+    sh:property [ sh:path xb:antibodyLabel ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:AntibodyLabel ] ;
+    sh:property [ sh:path xb:evidenceSource ; sh:minCount 1 ; sh:class xb:EvidenceSource ] ;
+    sh:property [ sh:path xb:decisionAction ; sh:maxCount 1 ; sh:class xb:DecisionAction ] ;
+    sh:property [ sh:path xb:decisionTier ; sh:maxCount 1 ; sh:class xb:DecisionTier ] ;
+    sh:property [ sh:path xb:decisionRuleId ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path xb:reporterId ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path xb:meshConsentScope ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:MeshConsentScope ] ;
+    sh:property [ sh:path xb:antibodyNonce ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path xb:signature ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+
+    # tenant_shared antibodies require k_min >= 5 (shield MIN_K_ANONYMITY).
+    sh:sparql [
+        sh:message "A tenant_shared antibody requires descriptor k-anonymity >= 5." ;
+        sh:severity sh:Violation ;
+        sh:select """
+            PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+            SELECT $this ?value WHERE {
+                $this xb:meshConsentScope xb:MeshConsentScopeTenantShared ;
+                      xb:antibodyDescriptor ?d .
+                OPTIONAL { ?d xb:descriptorKMin ?value }
+                FILTER ( !BOUND(?value) || ?value < 5 )
+            }
+        """ ;
+    ] .
+
+xb:ImmunityBundleShape a sh:NodeShape ;
+    sh:targetClass xb:ImmunityBundle ;
+    sh:name "Immunity bundle" ;
+    sh:description "Signed bundle identity, version and expiry; closed shape. Empty rules = revocation tombstone." ;
+    sh:severity sh:Violation ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+
+    sh:property [ sh:path xb:bundleId ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^bnd-[A-Za-z0-9._-]{1,64}$" ] ;
+    sh:property [ sh:path xb:bundleVersion ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:positiveInteger ] ;
+    sh:property [ sh:path xb:bundleExpiresAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path xb:hasBundleRule ; sh:class xb:BundleRule ] ;
+    sh:property [ sh:path xb:signature ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path prov:generatedAtTime ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+
+    sh:sparql [
+        sh:message "A bundle cannot expire at or before it was generated." ;
+        sh:severity sh:Violation ;
+        sh:select """
+            PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+            PREFIX prov: <http://www.w3.org/ns/prov#>
+            SELECT $this ?value WHERE {
+                $this xb:bundleExpiresAt ?value ; prov:generatedAtTime ?created .
+                FILTER ( ?value <= ?created )
+            }
+        """ ;
+    ] .
+
+xb:BundleRuleShape a sh:NodeShape ;
+    sh:targetClass xb:BundleRule ;
+    sh:name "Bundle rule" ;
+    sh:description "One mesh-r id, one action class, one severity, confidence in [0,1], provenance. Closed shape." ;
+    sh:severity sh:Violation ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+
+    sh:property [ sh:path xb:ruleId ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^mesh-r-[A-Za-z0-9._-]{1,64}$" ] ;
+    sh:property [ sh:path xb:ruleAction ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:ActionClass ] ;
+    sh:property [ sh:path xb:ruleSeverity ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Severity ] ;
+    sh:property [ sh:path xb:ruleConfidence ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ; sh:maxInclusive 1 ] ;
+    sh:property [ sh:path xb:ruleProvenance ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:BundleProvenance ] ;
+    sh:property [ sh:path xb:ruleMatchBehaviorClass ; sh:maxCount 1 ; sh:class xb:BehaviorClass ] ;
+    sh:property [ sh:path xb:ruleMatchCapability ; sh:class xb:Capability ] ;
+    sh:property [ sh:path xb:ruleMatchTargetClass ; sh:class xb:TargetClass ] ;
+    sh:property [ sh:path xb:ruleMatchAgentKind ; sh:maxCount 1 ; sh:in ( "mcp_tool" "llm_agent" "browser_agent" "coding_agent" "unknown" ) ] ;
+    sh:property [ sh:path xb:ruleMatchToolClass ; sh:maxCount 1 ; sh:in ( "shell" "filesystem" "http" "database" "browser" "code_exec" "unknown" ) ] ;
+    sh:property [ sh:path xb:ruleMatchTaintSource ; sh:maxCount 1 ; sh:in ( "untrusted_web" "untrusted_document" "tool_output" "user_input" "agent_memory" "unknown" ) ] ;
+    sh:property [ sh:path xb:ruleMatchTaintSink ; sh:maxCount 1 ; sh:in ( "tool_exec" "shell" "network_egress" "file_write" "model_context" "unknown" ) ] ;
+    sh:property [ sh:path xb:ruleMatchDestClass ; sh:maxCount 1 ; sh:in ( "known_service" "unknown_infra" "internal_service" "cloud_provider" "local_resource" "unknown" ) ] .
+
+xb:BundleProvenanceShape a sh:NodeShape ;
+    sh:targetClass xb:BundleProvenance ;
+    sh:name "Bundle provenance" ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path xb:provenanceReporterCount ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:nonNegativeInteger ] ;
+    sh:property [ sh:path xb:provenanceTenantCount ; sh:maxCount 1 ; sh:datatype xsd:nonNegativeInteger ] ;
+    sh:property [ sh:path xb:provenanceAntibodyId ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path xb:provenanceSource ; sh:class xb:EvidenceSource ] ;
+    sh:property [ sh:path xb:privacyMechanism ; sh:maxCount 1 ; sh:class xb:PrivacyMechanism ] ;
+    sh:property [ sh:path xb:privacyEpsilon ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path xb:clusterMode ; sh:maxCount 1 ; sh:class xb:ClusterMode ] .
+
+xb:MeshContextShape a sh:NodeShape ;
+    sh:targetClass xb:MeshContext ;
+    sh:name "Mesh context" ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path xb:meshContextBundle ; sh:maxCount 1 ; sh:class xb:ImmunityBundle ] ;
+    sh:property [ sh:path xb:meshContextRule ; sh:maxCount 1 ; sh:class xb:BundleRule ] ;
+    sh:property [ sh:path xb:meshContextBehaviorClass ; sh:maxCount 1 ; sh:class xb:BehaviorClass ] ;
+    sh:property [ sh:path xb:meshContextReporterCount ; sh:maxCount 1 ; sh:datatype xsd:nonNegativeInteger ] ;
+    sh:property [ sh:path xb:meshContextTenantCount ; sh:maxCount 1 ; sh:datatype xsd:nonNegativeInteger ] ;
+    sh:property [ sh:path xb:meshContextRetracted ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
+    sh:property [ sh:path xb:meshContextExpired ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .

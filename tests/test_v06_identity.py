@@ -22,16 +22,16 @@ ROLE = XBI["role/owner"]
 
 def subject_graph():
     graph = new_graph()
+    # v0.8: an Agent IS its Subject; the credential proves the agent node.
     graph.add((AGENT, RDF.type, XB.Agent))
-    graph.add((SUBJECT, RDF.type, XB.Subject))
-    graph.add((AGENT, XB.hasSubject, SUBJECT))
+    graph.add((AGENT, RDF.type, XB.Subject))
     graph.add((AGENT, XB.activeIdentity, IDENTITY))
     graph.add((AGENT, XB.currentDid, Literal(SUBJECT_DID)))
 
     graph.add((IDENTITY, RDF.type, XB.Identity))
-    graph.add((IDENTITY, XB.hasSubject, SUBJECT))
+    graph.add((IDENTITY, XB.hasSubject, AGENT))
     graph.add((IDENTITY, XB.identityDid, Literal(SUBJECT_DID)))
-    graph.add((IDENTITY, XB.didClass, XB.SubjectId))
+    graph.add((IDENTITY, XB.didClass, XB.DidClassSubject))
 
     graph.add((INSTANCE, RDF.type, XB.AgentInstance))
     graph.add((INSTANCE, XB.instanceOf, AGENT))
@@ -70,7 +70,7 @@ def test_key_did_is_never_promoted_to_subject():
     key_did = "did:integrity:" + "c" * 64
     graph.set((AGENT, XB.currentDid, Literal(key_did)))
     graph.set((IDENTITY, XB.identityDid, Literal(key_did)))
-    graph.set((IDENTITY, XB.didClass, XB.SubjectId))
+    graph.set((IDENTITY, XB.didClass, XB.DidClassSubject))
     result = validate(graph, "scope-identity")
     assert not result.conforms
     assert "did class must match" in messages(result)

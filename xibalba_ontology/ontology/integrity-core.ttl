@@ -24,10 +24,15 @@
     dcterms:title "Integrity Protocol Core Ontology" ;
     dcterms:description "Canonical vocabulary for Integrity Protocol agent surfaces. Probabilistic reasoning inside, deterministic constraints outside." ;
     dcterms:created "2026-12-14"^^xsd:date ;
-    owl:versionInfo "0.6.0" ;
+    owl:versionInfo "0.8.0" ;
     owl:imports <https://ontology.xibalba.solutions/imports> ,
         <https://ontology.xibalba.solutions/memory> ,
-        <https://ontology.xibalba.solutions/telemetry> ;
+        <https://ontology.xibalba.solutions/telemetry> ,
+        <https://ontology.xibalba.solutions/scope> ,
+        <https://ontology.xibalba.solutions/clinical> ,
+        <https://ontology.xibalba.solutions/immunity> ,
+        <https://ontology.xibalba.solutions/trading> ,
+        <https://ontology.xibalba.solutions/compliance> ;
     rdfs:seeAlso <https://github.com/XibalbaTechSol/integrity-core> ;
     rdfs:seeAlso <https://github.com/XibalbaTechSol/xibalba-ontology> .
 
@@ -42,7 +47,7 @@ xb:Agent a owl:Class ;
     vs:term_status "testing" .
 
 xb:HumanAgent a owl:Class ;
-    rdfs:subClassOf xb:Agent, foaf:Person, prov:Person ;
+    rdfs:subClassOf xb:Agent, xb:Person, foaf:Person, prov:Person ;
     owl:disjointWith xb:SoftwareAgent ;
     rdfs:label "Human agent" ;
     rdfs:comment "A natural person. Disjoint from software agents so that a contradictory assertion (a tool typed as a human) is detected by the reasoner before any tool executes." .
@@ -57,12 +62,11 @@ xb:Device a owl:Class ;
     rdfs:label "Device" ;
     rdfs:comment "A telemetry shipper acting on behalf of a human, e.g. the workstation shipper authenticated with a per-device token." .
 
-xb:Organization a owl:Class ;
-    rdfs:subClassOf foaf:Organization, prov:Organization ;
-    rdfs:label "Organization" .
+# xb:Organization is defined once, in scope.ttl (Subject + Principal).
 
 xb:Tenant a owl:Class ;
     rdfs:subClassOf xb:Organization ;
+    owl:disjointWith xb:Agent ;
     rdfs:label "Tenant" ;
     rdfs:comment "The authorization and data boundary. Every agent, span, receipt, namespace, and memory document belongs to exactly one tenant." .
 
@@ -75,11 +79,10 @@ xb:Identity a owl:Class ;
     rdfs:label "Cryptographic identity" ;
     rdfs:comment "The key-bearing identity of an agent. Tier 0 is did:integrity:<hex-sha256-fingerprint> with an Ed25519 or hybrid post-quantum keypair signing RFC 8785 canonical JSON intents." .
 
-xb:did a owl:DatatypeProperty, owl:FunctionalProperty ;
-    rdfs:domain xb:Agent ;
-    rdfs:range xsd:string ;
-    rdfs:label "decentralized identifier" ;
-    rdfs:comment "Exactly one per agent. Two forms coexist: the durable v2 subject did:integrity:agent:<26 base32 chars> (not derived from a key, survives rotation) and the legacy v1 key-derived did:integrity:<64 hex chars>. Functional because two DIDs for one agent is the root cause of fleet divergence." .
+# xb:did was removed in v0.8. The DID belongs to the credential
+# (xb:identityDid on xb:Identity); xb:currentDid on the agent mirrors the
+# active credential. Two forms coexist: durable subject
+# did:integrity:agent:<26 base32> and key-derived did:integrity:<64 hex>.
 
 xb:didClass a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( xb:Agent xb:Identity ) ] ;
@@ -90,13 +93,9 @@ xb:didClass a owl:ObjectProperty, owl:FunctionalProperty ;
 xb:DidClass a owl:Class ;
     rdfs:label "DID class" .
 
-xb:SubjectId a owl:NamedIndividual, xb:DidClass ;
-    rdfs:label "subject id" ;
-    rdfs:comment "Durable logical-agent identifier, did:integrity:agent:<26 base32>." .
-
-xb:LegacyKeyId a owl:NamedIndividual, xb:DidClass ;
-    rdfs:label "legacy key id" ;
-    rdfs:comment "Verification-key pointer, did:integrity:<64 hex>. Cannot survive key rotation." .
+# The DidClass individuals are xb:DidClassSubject and xb:DidClassKey
+# (defined in scope.ttl). The v0.5 names SubjectId/LegacyKeyId were removed
+# in v0.8 with the rest of the deprecated aliases.
 
 xb:hasIdentity a owl:ObjectProperty ;
     rdfs:domain xb:Agent ;
@@ -108,11 +107,8 @@ xb:displayName a owl:DatatypeProperty ;
     rdfs:range xsd:string ;
     rdfs:label "display name" .
 
-xb:withinTenant a owl:ObjectProperty ;
-    rdfs:domain xb:Agent ;
-    rdfs:range xb:Tenant ;
-    rdfs:label "within tenant" ;
-    rdfs:comment "Where an agent serves. A shared agent may serve several tenants; this is not a statement about who controls it." .
+# xb:withinTenant was removed in v0.8: an agent's tenants are exactly its
+# xb:FleetMembership nodes (xb:memberOf). There is no direct agent->tenant edge.
 
 xb:handle a owl:DatatypeProperty ;
     rdfs:domain xb:Agent ;
@@ -129,31 +125,15 @@ xb:handle a owl:DatatypeProperty ;
 # associated with my account" drifted into "agents I do not own".
 # ---------------------------------------------------------------------------
 
-xb:Operator a owl:Class ;
-    rdfs:subClassOf xb:HumanAgent ;
-    rdfs:label "Operator" ;
-    rdfs:comment "The accountable principal who controls a set of agents (the signed-in account owner). Organizations act through AuthorityGrant, not by being an Operator." .
-
-xb:controls a owl:ObjectProperty, owl:FunctionalProperty ;
-    rdfs:domain xb:Operator ;
-    rdfs:range xb:Agent ;
-    rdfs:label "controls" ;
-    rdfs:comment "Asserted only from real authority evidence: key material held under the operator's profiles, or an ownership record. Functional per agent: an agent under two operators is an identity defect, not a shared service (sharing is expressed by withinTenant memberships)." .
+# xb:Operator (class), xb:controls, xb:accountOf and xb:ownedByOperator were
+# removed in v0.8. "Operator" is a tenant-scoped role (xb:OperatorRole held
+# via xb:AccountMembership), control is xb:controlledBy (Agent -> Principal),
+# and an account relates to tenants only through xb:AccountMembership.
 
 xb:Account a owl:Class ;
     rdfs:subClassOf prov:Entity ;
     rdfs:label "Account" ;
-    rdfs:comment "The authenticated user-API identity. An account administers one or more tenants; the account is not itself a tenant." .
-
-xb:accountOf a owl:ObjectProperty ;
-    rdfs:domain xb:Account ;
-    rdfs:range xb:Tenant ;
-    rdfs:label "account of" .
-
-xb:ownedByOperator a owl:ObjectProperty, owl:FunctionalProperty ;
-    rdfs:domain xb:Account ;
-    rdfs:range xb:Operator ;
-    rdfs:label "owned by operator" .
+    rdfs:comment "The authenticated user-API identity. An account represents exactly one Principal (xb:represents) and administers tenants through AccountMembership roles; the account is not itself a tenant and not a principal." .
 
 # ---------------------------------------------------------------------------
 # Execution: spans and receipts
@@ -165,7 +145,7 @@ xb:Span a owl:Class ;
     rdfs:comment "One signed runtime execution span emitted by an agent, bound to its cryptographic identity. Validated with a closed shape so unknown predicates cannot leak between services." .
 
 xb:signature a owl:DatatypeProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:Span xb:Receipt xb:ActionProposal ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:Span xb:Receipt xb:ActionProposal xb:Antibody xb:ImmunityBundle ) ] ;
     rdfs:range xsd:string ;
     rdfs:label "signature" ;
     rdfs:comment "Base64-encoded Ed25519 (or hybrid) signature over the canonical payload." .
@@ -195,7 +175,7 @@ xb:anchorTxHash a owl:DatatypeProperty ;
     rdfs:domain xb:Receipt ;
     rdfs:range xsd:string ;
     rdfs:label "anchor transaction hash" ;
-    rdfs:comment "0x-prefixed 32-byte hash of the anchoring transaction, present only when anchorState is xb:Anchored." .
+    rdfs:comment "0x-prefixed 32-byte hash of the anchoring transaction, present only when anchorState is xb:AnchorStateAnchored." .
 
 xb:anchorState a owl:ObjectProperty, owl:FunctionalProperty ;
     rdfs:domain xb:Receipt ;
@@ -204,16 +184,6 @@ xb:anchorState a owl:ObjectProperty, owl:FunctionalProperty ;
 
 xb:AnchorState a owl:Class ;
     rdfs:label "Anchor state" .
-
-xb:Anchored a owl:NamedIndividual, xb:AnchorState ;
-    rdfs:label "anchored" .
-
-xb:Pending a owl:NamedIndividual, xb:AnchorState ;
-    rdfs:label "pending" ;
-    rdfs:comment "Receipt is signed and stored but its Merkle batch is not yet committed." .
-
-xb:Failed a owl:NamedIndividual, xb:AnchorState ;
-    rdfs:label "failed" .
 
 # ---------------------------------------------------------------------------
 # Governance: BCC policy packs
@@ -235,6 +205,36 @@ xb:governs a owl:ObjectProperty ;
     rdfs:range owl:Thing ;
     rdfs:label "governs" .
 
+xb:packName a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:PolicyPack ;
+    rdfs:range xsd:string ;
+    rdfs:label "pack name" ;
+    rdfs:comment "Directory name under packs/ (base, bcc, hipaa). Correspondence to integrity-core packs/{base,bcc,hipaa}/pack.yaml fields." .
+
+xb:packVersion a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:PolicyPack ;
+    rdfs:range xsd:string ;
+    rdfs:label "pack version" ;
+    rdfs:comment "pack.yaml `version` field." .
+
+xb:packKernelRange a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:PolicyPack ;
+    rdfs:range xsd:string ;
+    rdfs:label "pack kernel range" ;
+    rdfs:comment "pack.yaml `kernel_range` field." .
+
+xb:packDecisionContract a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:PolicyPack ;
+    rdfs:range xsd:string ;
+    rdfs:label "pack decision contract" ;
+    rdfs:comment "pack.yaml `decision_contract` field (integrity.decision/1)." .
+
+xb:packEntrypoint a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:PolicyPack ;
+    rdfs:range xsd:string ;
+    rdfs:label "pack entrypoint" ;
+    rdfs:comment "pack.yaml `entrypoint` field (data.integrity.pack.decision)." .
+
 # ---------------------------------------------------------------------------
 # Memory
 # ---------------------------------------------------------------------------
@@ -243,18 +243,16 @@ xb:MemoryNamespace a owl:Class ;
     rdfs:label "Memory namespace" ;
     rdfs:comment "A Cortex memory partition (agent-hermes, xibalba.fleet, ...). Namespaces are tenants' data, not agents; one agent may write many namespaces." .
 
-xb:MemoryDocument a owl:Class ;
-    rdfs:subClassOf prov:Entity ;
-    rdfs:label "Memory document" ;
-    rdfs:comment "A single stored memory. Every write should carry provenance back to the span that produced it." .
+# xb:MemoryDocument was removed in v0.8. Raw material is xb:MemorySource;
+# extracted knowledge is xb:MemoryRecord (memory.ttl).
 
 xb:inNamespace a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:MemoryDocument xb:MemoryRecord xb:MemorySource ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:MemoryRecord xb:MemorySource ) ] ;
     rdfs:range xb:MemoryNamespace ;
     rdfs:label "in namespace" .
 
 xb:ownedBy a owl:ObjectProperty ;
-    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:MemoryNamespace xb:MemoryDocument xb:MemoryRecord xb:MemorySource ) ] ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:MemoryNamespace xb:MemoryRecord xb:MemorySource ) ] ;
     rdfs:range xb:Tenant ;
     rdfs:label "owned by" .
 
@@ -285,15 +283,9 @@ xb:registrationState a owl:ObjectProperty, owl:FunctionalProperty ;
 xb:RegistrationState a owl:Class ;
     rdfs:label "Registration state" .
 
-xb:Registered a owl:NamedIndividual, xb:RegistrationState ;
-    rdfs:label "registered" .
-
-xb:PendingVerification a owl:NamedIndividual, xb:RegistrationState ;
-    rdfs:label "pending verification" ;
-    rdfs:comment "Enrollment claim recorded locally but not yet verified against the cloud gateway." .
-
-xb:Expired a owl:NamedIndividual, xb:RegistrationState ;
-    rdfs:label "expired" .
+# The RegistrationState individuals are xb:RegistrationStateRegistered,
+# xb:RegistrationStatePendingVerification and xb:RegistrationStateExpired
+# (defined with the fleet section below / state aliases at the end).
 
 xb:enrolledAt a owl:DatatypeProperty ;
     rdfs:domain xb:FleetMembership ;
@@ -404,6 +396,7 @@ xb:synthetic a owl:DatatypeProperty, owl:FunctionalProperty ;
 
 xb:Host a owl:Class ;
     rdfs:subClassOf prov:Entity ;
+    owl:disjointWith xb:Agent ;
     rdfs:label "Host" ;
     rdfs:comment "An endpoint machine (workstation, kiosk, a clinician's device, the cloud node) that software agents run on. A host is not an agent and carries no DID of its own." .
 
@@ -511,31 +504,9 @@ xb:receivedAt a owl:DatatypeProperty ;
     rdfs:label "received at" .
 
 # ---------------------------------------------------------------------------
-# Clinical (pca-os)
+# Clinical (pca-os): see clinical.ttl (Patient, Encounter, Consent and the
+# full FHIR-aligned record vocabulary live there).
 # ---------------------------------------------------------------------------
-
-xb:Patient a owl:Class ;
-    rdfs:subClassOf foaf:Person ;
-    rdfs:label "Patient" .
-
-xb:Consent a owl:Class ;
-    rdfs:subClassOf prov:Entity ;
-    rdfs:label "Consent" ;
-    rdfs:comment "A recorded consent basis. Encounters without an active consent must be rejected before persistence (HIPAA pack)." .
-
-xb:Encounter a owl:Class ;
-    rdfs:subClassOf prov:Activity ;
-    rdfs:label "Care encounter" .
-
-xb:encounterPatient a owl:ObjectProperty ;
-    rdfs:domain xb:Encounter ;
-    rdfs:range xb:Patient ;
-    rdfs:label "encounter patient" .
-
-xb:consentBasis a owl:ObjectProperty ;
-    rdfs:domain xb:Encounter ;
-    rdfs:range xb:Consent ;
-    rdfs:label "consent basis" .
 
 # ---------------------------------------------------------------------------
 # Authority and the pre-execution action gate
@@ -676,31 +647,24 @@ xb:revokedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
     rdfs:label "revoked at" .
 
 # ---------------------------------------------------------------------------
-# State-name aliases (v0.4)
+# State individuals (canonical <StateClass><Value> form, v0.8)
 #
-# Bare state names collide as the vocabulary grows. Canonical form is
-# <StateClass><Value>; the old individuals remain as deprecated aliases for
-# one release so existing consumers keep working.
+# The bare v0.3 names (Anchored, Registered, ...) were removed in v0.8 along
+# with every other deprecated alias. Canonical individuals only.
 # ---------------------------------------------------------------------------
 
 xb:AnchorStateAnchored a owl:NamedIndividual, xb:AnchorState ;
     rdfs:label "anchor state anchored" .
 xb:AnchorStatePending a owl:NamedIndividual, xb:AnchorState ;
-    rdfs:label "anchor state pending" .
+    rdfs:label "anchor state pending" ;
+    rdfs:comment "Receipt is signed and stored but its Merkle batch is not yet committed." .
 xb:AnchorStateFailed a owl:NamedIndividual, xb:AnchorState ;
     rdfs:label "anchor state failed" .
-
-xb:Anchored owl:sameAs xb:AnchorStateAnchored ; owl:deprecated true .
-xb:Pending owl:sameAs xb:AnchorStatePending ; owl:deprecated true .
-xb:Failed owl:sameAs xb:AnchorStateFailed ; owl:deprecated true .
 
 xb:RegistrationStateRegistered a owl:NamedIndividual, xb:RegistrationState ;
     rdfs:label "registration state registered" .
 xb:RegistrationStatePendingVerification a owl:NamedIndividual, xb:RegistrationState ;
-    rdfs:label "registration state pending verification" .
+    rdfs:label "registration state pending verification" ;
+    rdfs:comment "Enrollment claim recorded locally but not yet verified against the cloud gateway." .
 xb:RegistrationStateExpired a owl:NamedIndividual, xb:RegistrationState ;
     rdfs:label "registration state expired" .
-
-xb:Registered owl:sameAs xb:RegistrationStateRegistered ; owl:deprecated true .
-xb:PendingVerification owl:sameAs xb:RegistrationStatePendingVerification ; owl:deprecated true .
-xb:Expired owl:sameAs xb:RegistrationStateExpired ; owl:deprecated true .
