@@ -1,0 +1,23 @@
+@prefix xb:   <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# ---------------------------------------------------------------------------
+# Gate -- tenant boundary.
+# ---------------------------------------------------------------------------
+
+xb:TenantShape a sh:NodeShape ;
+    sh:targetClass xb:Tenant ;
+    sh:name "Tenant" ;
+    sh:description "A tenant is an authorization/data boundary with exactly one display label." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:minLength 1 ;
+        sh:message "A tenant carries exactly one label." ;
+    ] ;
+    sh:not [ sh:class xb:Agent ] .

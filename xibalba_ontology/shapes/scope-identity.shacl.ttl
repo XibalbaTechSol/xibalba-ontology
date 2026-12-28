@@ -17,13 +17,10 @@ xb:SubjectIdentityShape a sh:NodeShape ;
     sh:description "One subject, one active credential, and a current DID that mirrors it." ;
     sh:severity sh:Violation ;
 
-    sh:property [
-        sh:path xb:hasSubject ;
-        sh:minCount 1 ; sh:maxCount 1 ;
-        sh:class xb:Subject ;
-        sh:nodeKind sh:IRI ;
-        sh:message "An agent has exactly one durable subject." ;
-    ] ;
+    # An xb:Agent IS an xb:Subject (scope.ttl): never mint a separate subject
+    # node for an agent. The active credential's hasSubject must be the agent
+    # itself (SPARQL below). The v0.6 shape wrongly required hasSubject on
+    # the Agent node; that direction belongs to Identity.
     sh:property [
         sh:path xb:activeIdentity ;
         sh:minCount 1 ; sh:maxCount 1 ;
@@ -36,6 +33,19 @@ xb:SubjectIdentityShape a sh:NodeShape ;
         sh:minCount 1 ; sh:maxCount 1 ;
         sh:datatype xsd:string ;
         sh:message "An agent states exactly one current DID." ;
+    ] ;
+
+    sh:sparql [
+        sh:message "The active credential must prove this agent as its subject (identity hasSubject agent)." ;
+        sh:severity sh:Violation ;
+        sh:select """
+            PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+            SELECT $this ?value WHERE {
+                $this xb:activeIdentity ?id .
+                FILTER NOT EXISTS { ?id xb:hasSubject $this }
+                BIND ( ?id AS ?value )
+            }
+        """ ;
     ] ;
 
     sh:sparql [
@@ -74,9 +84,9 @@ xb:SubjectIdentityShape a sh:NodeShape ;
                 $this xb:activeIdentity ?id .
                 ?id xb:identityDid ?value ; xb:didClass ?cls .
                 FILTER (
-                    ( STRSTARTS ( str(?value), "did:integrity:agent:" ) && ?cls NOT IN ( xb:SubjectId, xb:DidClassSubject ) )
+                    ( STRSTARTS ( str(?value), "did:integrity:agent:" ) && ?cls != xb:DidClassSubject )
                     ||
-                    ( ! STRSTARTS ( str(?value), "did:integrity:agent:" ) && ?cls NOT IN ( xb:LegacyKeyId, xb:DidClassKey ) )
+                    ( ! STRSTARTS ( str(?value), "did:integrity:agent:" ) && ?cls != xb:DidClassKey )
                 )
             }
         """ ;
@@ -128,11 +138,6 @@ xb:AccountPrincipalShape a sh:NodeShape ;
         sh:class xb:Principal ;
         sh:nodeKind sh:IRI ;
         sh:message "An account represents exactly one principal." ;
-    ] ;
-    sh:property [
-        sh:path xb:ownedByOperator ;
-        sh:maxCount 0 ;
-        sh:message "Deprecated in v0.6: an account represents a principal, it is not owned by an operator identity." ;
     ] ;
     sh:not [ sh:class xb:Tenant ] .
 

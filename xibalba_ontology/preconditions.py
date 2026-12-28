@@ -32,12 +32,17 @@ PRECONDITIONS: tuple[str, ...] = (
     "action-authorized",
     "zone-permits-action",
     "receipt-anchored",
+    "consent-active",
+    "bundle-active",
+    "order-risk-within-limit",
+    "control-mapped",
+    "memory-readable",
 )
 
 #: Preconditions that compare timestamps. They require an explicit ``now``;
 #: silently defaulting to the wall clock would make a replayed proposal get a
 #: different answer than the gate gave at the time it was recorded.
-TIME_SENSITIVE = frozenset({"action-authorized"})
+TIME_SENSITIVE = frozenset({"action-authorized", "consent-active", "bundle-active", "memory-readable"})
 
 
 class UnknownPrecondition(KeyError):

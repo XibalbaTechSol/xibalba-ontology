@@ -1,0 +1,16 @@
+# SELECT -- open positions in one portfolio.
+# Placeholder: $portfolio (IRI)
+
+PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+
+SELECT ?position ?symbol ?quantity ?notional ?pnl
+WHERE {
+    ?position a xb:Position ;
+              xb:positionPortfolio $portfolio ;
+              xb:positionInstrument ?instrument ;
+              xb:positionQuantity ?quantity ;
+              xb:notionalValue ?notional .
+    OPTIONAL { ?instrument xb:instrumentSymbol ?symbol }
+    OPTIONAL { ?position xb:unrealizedPnl ?pnl }
+}
+ORDER BY ASC(?symbol)

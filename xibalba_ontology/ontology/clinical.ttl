@@ -1,0 +1,450 @@
+@prefix xb:     <https://ontology.xibalba.solutions/ns#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix foaf:   <http://xmlns.com/foaf/0.1/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+# ---------------------------------------------------------------------------
+# Integrity Protocol Clinical Ontology (pca-os)
+#
+# FHIR-aligned (HL7 FHIR R5 resource names) without importing the FHIR
+# ontology: each xb: class names the FHIR resource it corresponds to, and
+# the fields are the pca-os EHR/CRM/integration models (ehr/models.py,
+# crm/models.py, integrations/*) projected onto the graph. Field-level
+# fidelity belongs to those pydantic models; this module models identity,
+# subject, authorship, consent, and provenance for clinical records.
+# ---------------------------------------------------------------------------
+
+<https://ontology.xibalba.solutions/clinical> a owl:Ontology ;
+    dcterms:title "Integrity Protocol Clinical Ontology" ;
+    dcterms:description "FHIR-aligned clinical records for pca-os: patient, practitioner, encounter, consent, condition, observation, medication, allergy, care plan, notes, eligibility and visit verification." ;
+    owl:versionInfo "0.8.0" ;
+    owl:imports <https://ontology.xibalba.solutions/imports> ,
+        <https://ontology.xibalba.solutions/scope> .
+
+# ---------------------------------------------------------------------------
+# People in clinical roles (FHIR Patient / Practitioner / RelatedPerson)
+# ---------------------------------------------------------------------------
+
+xb:Patient a owl:Class ;
+    rdfs:subClassOf xb:Person ;
+    rdfs:label "Patient" ;
+    rdfs:comment "FHIR Patient. A durable subject/principal receiving care; role, not a separate identity system." .
+
+xb:Practitioner a owl:Class ;
+    rdfs:subClassOf xb:Person ;
+    rdfs:label "Practitioner" ;
+    rdfs:comment "FHIR Practitioner: a clinician (RN, physician) who authors records and prescribes. A practitioner may also be a patient in another context; roles overlap, identities do not multiply." .
+
+xb:practitionerLicence a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Practitioner ;
+    rdfs:range xsd:string ;
+    rdfs:label "practitioner licence" ;
+    rdfs:comment "Professional licence identifier as recorded by the source system (e.g. RN licence). Display/attribution only." .
+
+xb:RelatedPerson a owl:Class ;
+    rdfs:subClassOf xb:Person ;
+    rdfs:label "Related person" ;
+    rdfs:comment "FHIR RelatedPerson: family, guardian, or caregiver related to a patient." .
+
+xb:Caregiver a owl:Class ;
+    rdfs:subClassOf xb:RelatedPerson ;
+    rdfs:label "Caregiver" ;
+    rdfs:comment "A related person providing care in the home (pca-os CaregiverProfile). Skills and matches are CRM operational data and stay out of the ontology." .
+
+# ---------------------------------------------------------------------------
+# Encounter and consent (FHIR Encounter / Consent)
+# ---------------------------------------------------------------------------
+
+xb:Encounter a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Care encounter" ;
+    rdfs:comment "FHIR Encounter: one care interaction bound to one patient and one consent basis, governed by a PolicyPack (HIPAA)." .
+
+xb:encounterPatient a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Encounter ;
+    rdfs:range xb:Patient ;
+    rdfs:label "encounter patient" .
+
+xb:encounterPractitioner a owl:ObjectProperty ;
+    rdfs:domain xb:Encounter ;
+    rdfs:range xb:Practitioner ;
+    rdfs:label "encounter practitioner" .
+
+xb:encounterType a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Encounter ;
+    rdfs:range xsd:string ;
+    rdfs:label "encounter type" ;
+    rdfs:comment "Source-system encounter label (e.g. DHS 105.17 RN Supervisory Review). Not normalized." .
+
+xb:consentBasis a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Encounter ;
+    rdfs:range xb:Consent ;
+    rdfs:label "consent basis" .
+
+xb:Consent a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Consent" ;
+    rdfs:comment "FHIR Consent: a recorded consent basis. Encounters without an active consent must be rejected before persistence (HIPAA pack)." .
+
+xb:consentSubject a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Consent ;
+    rdfs:range xb:Patient ;
+    rdfs:label "consent subject" .
+
+xb:consentStatus a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Consent ;
+    rdfs:range xb:ConsentStatus ;
+    rdfs:label "consent status" .
+
+xb:ConsentStatus a owl:Class ;
+    rdfs:label "Consent status" .
+
+xb:ConsentStatusGranted a owl:NamedIndividual, xb:ConsentStatus ; rdfs:label "granted" .
+xb:ConsentStatusRevoked a owl:NamedIndividual, xb:ConsentStatus ; rdfs:label "revoked" .
+xb:ConsentStatusExpired a owl:NamedIndividual, xb:ConsentStatus ; rdfs:label "expired" .
+
+xb:consentValidUntil a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Consent ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "consent valid until" ;
+    rdfs:comment "Absent means no recorded expiry; the status individual still governs." .
+
+xb:consentGivenBy a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Consent ;
+    rdfs:range xb:Person ;
+    rdfs:label "consent given by" .
+
+# ---------------------------------------------------------------------------
+# Problems, observations, medications, allergies (FHIR Condition /
+# Observation / MedicationRequest / AllergyIntolerance)
+# ---------------------------------------------------------------------------
+
+xb:Condition a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Condition" ;
+    rdfs:comment "FHIR Condition: a problem/diagnosis (pca-os DiagnosisRecord, ICD-10)." .
+
+xb:conditionSubject a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Condition ;
+    rdfs:range xb:Patient ;
+    rdfs:label "condition subject" .
+
+xb:conditionCode a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Condition ;
+    rdfs:range xsd:string ;
+    rdfs:label "condition code" ;
+    rdfs:comment "ICD-10 code as recorded (e.g. M19.90). Code system stays source-side." .
+
+xb:conditionDescription a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Condition ;
+    rdfs:range xsd:string ;
+    rdfs:label "condition description" .
+
+xb:conditionSeverity a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Condition ;
+    rdfs:range xsd:string ;
+    rdfs:label "condition severity" ;
+    rdfs:comment "primary | secondary | historical (pca-os DiagnosisSeverity)." .
+
+xb:conditionStatus a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Condition ;
+    rdfs:range xsd:string ;
+    rdfs:label "condition status" ;
+    rdfs:comment "FHIR clinicalStatus as a string (active | inactive | resolved | ...)." .
+
+xb:conditionDiagnosedBy a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Condition ;
+    rdfs:range xb:Practitioner ;
+    rdfs:label "condition diagnosed by" .
+
+xb:Observation a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Observation" ;
+    rdfs:comment "FHIR Observation: a measurement or clinical finding (vitals, ADL scores, wound measures)." .
+
+xb:observationSubject a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Observation ;
+    rdfs:range xb:Patient ;
+    rdfs:label "observation subject" .
+
+xb:observationCode a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Observation ;
+    rdfs:range xsd:string ;
+    rdfs:label "observation code" ;
+    rdfs:comment "LOINC/SNOMED code or source-system code (e.g. wound staging, ADL item). Not normalized here." .
+
+xb:observationValueQuantity a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Observation ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "observation value quantity" .
+
+xb:observationValueString a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Observation ;
+    rdfs:range xsd:string ;
+    rdfs:label "observation value string" .
+
+xb:observationUnit a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Observation ;
+    rdfs:range xsd:string ;
+    rdfs:label "observation unit" .
+
+xb:effectiveAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Observation ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "effective at" .
+
+xb:observationPerformer a owl:ObjectProperty ;
+    rdfs:domain xb:Observation ;
+    rdfs:range xb:Practitioner ;
+    rdfs:label "observation performer" .
+
+xb:WoundAssessment a owl:Class ;
+    rdfs:subClassOf xb:Observation ;
+    rdfs:label "Wound assessment" ;
+    rdfs:comment "A wound Observation (pca-os WoundAssessmentRecord) with staging and dimensions." .
+
+xb:woundStaging a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:WoundAssessment ;
+    rdfs:range xsd:string ;
+    rdfs:label "wound staging" ;
+    rdfs:comment "stage_1 | stage_2 | stage_3 | stage_4 | unstageable | deep_tissue_injury." .
+
+xb:anatomicLocation a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:WoundAssessment ;
+    rdfs:range xsd:string ;
+    rdfs:label "anatomic location" .
+
+xb:woundLengthCm a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:WoundAssessment ; rdfs:range xsd:decimal ; rdfs:label "wound length cm" .
+
+xb:woundWidthCm a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:WoundAssessment ; rdfs:range xsd:decimal ; rdfs:label "wound width cm" .
+
+xb:woundDepthCm a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:WoundAssessment ; rdfs:range xsd:decimal ; rdfs:label "wound depth cm" .
+
+xb:MedicationRequest a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Medication request" ;
+    rdfs:comment "FHIR MedicationRequest (pca-os MedicationOrder)." .
+
+xb:medicationSubject a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MedicationRequest ;
+    rdfs:range xb:Patient ;
+    rdfs:label "medication subject" .
+
+xb:medicationName a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MedicationRequest ; rdfs:range xsd:string ; rdfs:label "medication name" .
+
+xb:medicationDosage a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MedicationRequest ; rdfs:range xsd:string ; rdfs:label "medication dosage" .
+
+xb:medicationRoute a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MedicationRequest ; rdfs:range xsd:string ; rdfs:label "medication route" ;
+    rdfs:comment "oral | topical | sublingual | inhalation | ophthalmic | otic | subcutaneous (pca-os MedicationRoute)." .
+
+xb:medicationFrequency a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MedicationRequest ; rdfs:range xsd:string ; rdfs:label "medication frequency" .
+
+xb:prescribedBy a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MedicationRequest ;
+    rdfs:range xb:Practitioner ;
+    rdfs:label "prescribed by" .
+
+xb:prescriberNpi a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MedicationRequest ; rdfs:range xsd:string ; rdfs:label "prescriber NPI" .
+
+xb:medicationIndication a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MedicationRequest ; rdfs:range xsd:string ; rdfs:label "medication indication" .
+
+xb:medicationHighRisk a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MedicationRequest ; rdfs:range xsd:boolean ; rdfs:label "medication high risk" .
+
+xb:medicationStart a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MedicationRequest ; rdfs:range xsd:date ; rdfs:label "medication start" .
+
+xb:medicationEnd a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:MedicationRequest ; rdfs:range xsd:date ; rdfs:label "medication end" .
+
+xb:AllergyIntolerance a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Allergy intolerance" ;
+    rdfs:comment "FHIR AllergyIntolerance (pca-os AllergyRecord)." .
+
+xb:allergySubject a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AllergyIntolerance ;
+    rdfs:range xb:Patient ;
+    rdfs:label "allergy subject" .
+
+xb:allergen a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AllergyIntolerance ; rdfs:range xsd:string ; rdfs:label "allergen" .
+
+xb:allergySeverity a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AllergyIntolerance ; rdfs:range xsd:string ; rdfs:label "allergy severity" ;
+    rdfs:comment "mild | moderate | severe_anaphylactic (pca-os AllergySeverity)." .
+
+xb:allergyManifestation a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AllergyIntolerance ; rdfs:range xsd:string ; rdfs:label "allergy manifestation" .
+
+# ---------------------------------------------------------------------------
+# Plans, notes, directives, requests (FHIR CarePlan / ClinicalImpression
+# sections / ServiceRequest)
+# ---------------------------------------------------------------------------
+
+xb:CarePlan a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Care plan" ;
+    rdfs:comment "FHIR CarePlan: the plan of care for one patient. Goal text stays source-side." .
+
+xb:carePlanSubject a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:CarePlan ;
+    rdfs:range xb:Patient ;
+    rdfs:label "care plan subject" .
+
+xb:carePlanStatus a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:CarePlan ; rdfs:range xsd:string ; rdfs:label "care plan status" .
+
+xb:carePlanGoal a owl:DatatypeProperty ;
+    rdfs:domain xb:CarePlan ; rdfs:range xsd:string ; rdfs:label "care plan goal" .
+
+xb:carePlanAuthor a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:CarePlan ;
+    rdfs:range xb:Practitioner ;
+    rdfs:label "care plan author" .
+
+xb:ClinicalNote a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Clinical note" ;
+    rdfs:comment "A SOAP note (pca-os SOAPNote): subjective/objective/assessment/plan sections. Content is clinical data; the ontology models authorship and subject only." .
+
+xb:noteSubject a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ClinicalNote ;
+    rdfs:range xb:Patient ;
+    rdfs:label "note subject" .
+
+xb:noteAuthor a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ClinicalNote ;
+    rdfs:range xb:Practitioner ;
+    rdfs:label "note author" .
+
+xb:noteEncounter a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ClinicalNote ;
+    rdfs:range xb:Encounter ;
+    rdfs:label "note encounter" .
+
+xb:noteSubjective a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ClinicalNote ; rdfs:range xsd:string ; rdfs:label "note subjective" .
+
+xb:noteObjective a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ClinicalNote ; rdfs:range xsd:string ; rdfs:label "note objective" .
+
+xb:noteAssessment a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ClinicalNote ; rdfs:range xsd:string ; rdfs:label "note assessment" .
+
+xb:notePlan a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ClinicalNote ; rdfs:range xsd:string ; rdfs:label "note plan" .
+
+xb:noteLocked a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ClinicalNote ; rdfs:range xsd:boolean ; rdfs:label "note locked" .
+
+xb:AdvanceDirective a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Advance directive" ;
+    rdfs:comment "Advance directive on file (pca-os AdvanceDirectiveType): full_code | dnr | dni | polst_molst | living_will." .
+
+xb:directiveSubject a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AdvanceDirective ;
+    rdfs:range xb:Patient ;
+    rdfs:label "directive subject" .
+
+xb:directiveType a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:AdvanceDirective ; rdfs:range xsd:string ; rdfs:label "directive type" .
+
+xb:ServiceRequest a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Service request" ;
+    rdfs:comment "FHIR ServiceRequest: a referral/order request (pca-os CRM referrals project here)." .
+
+xb:requestSubject a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ServiceRequest ;
+    rdfs:range xb:Patient ;
+    rdfs:label "request subject" .
+
+xb:requestedService a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ServiceRequest ; rdfs:range xsd:string ; rdfs:label "requested service" .
+
+xb:requestStatus a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ServiceRequest ; rdfs:range xsd:string ; rdfs:label "request status" .
+
+# ---------------------------------------------------------------------------
+# Eligibility and visit verification (EDI 270/271, EVV)
+# ---------------------------------------------------------------------------
+
+xb:EligibilityCheck a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Eligibility check" ;
+    rdfs:comment "A payer eligibility verification (EDI 270 inquiry / 271 response, Wisconsin Medicaid programs in pca-os)." .
+
+xb:eligibilitySubject a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:EligibilityCheck ;
+    rdfs:range xb:Patient ;
+    rdfs:label "eligibility subject" .
+
+xb:payerProgram a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:EligibilityCheck ; rdfs:range xsd:string ; rdfs:label "payer program" .
+
+xb:eligibilityResult a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:EligibilityCheck ; rdfs:range xsd:string ; rdfs:label "eligibility result" .
+
+xb:checkedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:EligibilityCheck ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "checked at" .
+
+xb:ElectronicVisitVerification a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Electronic visit verification" ;
+    rdfs:comment "An EVV visit record (Sandata connector in pca-os): who visited, for whom, when." .
+
+xb:visitSubject a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ElectronicVisitVerification ;
+    rdfs:range xb:Patient ;
+    rdfs:label "visit subject" .
+
+xb:visitCaregiver a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ElectronicVisitVerification ;
+    rdfs:range xb:Caregiver ;
+    rdfs:label "visit caregiver" .
+
+xb:visitStartedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ElectronicVisitVerification ; rdfs:range xsd:dateTime ; rdfs:label "visit started at" .
+
+xb:visitEndedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ElectronicVisitVerification ; rdfs:range xsd:dateTime ; rdfs:label "visit ended at" .
+
+xb:visitVerified a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ElectronicVisitVerification ; rdfs:range xsd:boolean ; rdfs:label "visit verified" .
+
+xb:ClinicalIncident a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Clinical incident" ;
+    rdfs:comment "A reportable clinical incident (pca-os ClinicalIncidentReport): fall, medication error, transport." .
+
+xb:incidentSubject a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ClinicalIncident ;
+    rdfs:range xb:Patient ;
+    rdfs:label "incident subject" .
+
+xb:incidentType a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ClinicalIncident ; rdfs:range xsd:string ; rdfs:label "incident type" .
+
+xb:incidentOccurredAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ClinicalIncident ; rdfs:range xsd:dateTime ; rdfs:label "incident occurred at" .
+
+xb:incidentStateReportable a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:ClinicalIncident ; rdfs:range xsd:boolean ; rdfs:label "incident state reportable" ;
+    rdfs:comment "Mandatory reporting under Wisconsin DHS 105 / OIG when set (pca-os)." .

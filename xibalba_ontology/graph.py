@@ -1,4 +1,9 @@
-"""Graph loading: the TBox plus its imported vocabularies, and the SHACL shapes."""
+"""Graph loading: the local TBox modules and the SHACL shapes.
+
+``load_graph`` parses every ``.ttl`` under ``ontology/`` (the xb: modules).
+The ``owl:imports`` IRIs in those files are a manifest for OWL tooling and
+are NOT fetched at runtime -- see ontology/imports.ttl.
+"""
 
 from __future__ import annotations
 
@@ -35,7 +40,12 @@ def _ontology_graph_cached() -> Graph:
 
 
 def load_graph() -> Graph:
-    """Return a fresh graph holding the TBox and all imported vocabularies."""
+    """Return a fresh graph holding the local xb: TBox modules.
+
+    External vocabularies named by owl:imports (FOAF, PROV-O, SKOS, ODRL,
+    schema.org) are declared, not fetched; load them separately if RDFS
+    entailment over their hierarchies is required.
+    """
     cached = _ontology_graph_cached()
     graph = Graph()
     for triple in cached:
@@ -45,10 +55,18 @@ def load_graph() -> Graph:
 
 
 def ontology_version() -> str:
-    """Version of the loaded ontology, read from ``owl:versionInfo``."""
+    """Version of the loaded ontology, read from the core ontology IRI.
+
+    Every module carries the same ``owl:versionInfo``; reading the core
+    ontology subject specifically keeps the answer deterministic instead of
+    depending on graph iteration order.
+    """
+    from rdflib import URIRef
     from rdflib.namespace import OWL
 
-    for _, _, version in load_graph().triples((None, OWL.versionInfo, None)):
+    from .namespaces import ONTOLOGY_IRI
+
+    for _, _, version in load_graph().triples((URIRef(ONTOLOGY_IRI), OWL.versionInfo, None)):
         return str(version)
     return "unknown"
 
@@ -83,9 +101,29 @@ def jsonld_context() -> str:
     return _resource("context", "integrity.jsonld").read_text(encoding="utf-8")
 
 
+def jsonld_context_terms() -> set[str]:
+    """Term names the shipped JSON-LD @context maps into the xb: namespace.
+
+    Used by the completeness test: every term defined in the TBox must be
+    reachable from the context, or JSON-LD projections silently drop it.
+    """
+    import json as _json
+
+    context = _json.loads(jsonld_context()).get("@context", {})
+    terms: set[str] = set()
+    for key, value in context.items():
+        if key.startswith("@"):
+            continue
+        target = value if isinstance(value, str) else value.get("@id", "")
+        if isinstance(target, str) and target.startswith("xb:"):
+            terms.add(target[3:])
+    return terms
+
+
 __all__ = [
     "XB",
     "jsonld_context",
+    "jsonld_context_terms",
     "load_graph",
     "load_query",
     "load_shape",

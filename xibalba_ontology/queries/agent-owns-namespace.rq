@@ -2,22 +2,15 @@
 #
 # Placeholders: $agent (IRI), $namespace (IRI)
 #
-# Tenancy is the authorization boundary, not the namespace name. An agent may
-# write any namespace owned by a tenant it is registered with; a namespace
-# belonging to another tenant is a hard no, regardless of naming convention.
+# Tenancy is the authorization boundary: a registered FleetMembership in
+# the namespace's owning tenant. (v0.8 removed the direct withinTenant edge.)
 
 PREFIX xb: <https://ontology.xibalba.solutions/ns#>
 
 ASK {
     ?namespace xb:ownedBy ?tenant .
-    {
-        ?membership a xb:FleetMembership ;
-                    xb:memberAgent $agent ;
-                    xb:memberOf ?tenant ;
-                    xb:registrationState xb:Registered .
-    }
-    UNION
-    {
-        $agent xb:withinTenant ?tenant .
-    }
+    ?membership a xb:FleetMembership ;
+                xb:memberAgent $agent ;
+                xb:memberOf ?tenant ;
+                xb:registrationState xb:RegistrationStateRegistered .
 }

@@ -10,121 +10,1128 @@
     "schema": "https://schema.org/",
     "xsd": "http://www.w3.org/2001/XMLSchema#",
     "sh": "http://www.w3.org/ns/shacl#",
-
-    "did": "xb:did",
-    "displayName": "xb:displayName",
-    "tenantId": { "@id": "xb:withinTenant", "@type": "@id" },
-    "withinTenant": { "@id": "xb:withinTenant", "@type": "@id" },
-    "hasIdentity": { "@id": "xb:hasIdentity", "@type": "@id" },
-
-    "registrationState": { "@id": "xb:registrationState", "@type": "@vocab" },
-    "enrolledAt": { "@id": "xb:enrolledAt", "@type": "xsd:dateTime" },
-    "lastSeenAt": { "@id": "xb:lastSeenAt", "@type": "xsd:dateTime" },
-    "observedOn": "xb:observedOn",
-    "memberAgent": { "@id": "xb:memberAgent", "@type": "@id" },
-    "memberOf": { "@id": "xb:memberOf", "@type": "@id" },
-    "runsOn": { "@id": "xb:runsOn", "@type": "@id" },
-    "hostName": "xb:hostName",
-    "deploymentScope": { "@id": "xb:deploymentScope", "@type": "@vocab" },
-
-    "signature": "xb:signature",
-    "intentHash": "xb:intentHash",
-    "startedAt": { "@id": "prov:startedAtTime", "@type": "xsd:dateTime" },
-    "endedAt": { "@id": "prov:endedAtTime", "@type": "xsd:dateTime" },
-    "generatedBy": { "@id": "prov:wasGeneratedBy", "@type": "@id" },
-    "associatedWith": { "@id": "prov:wasAssociatedWith", "@type": "@id" },
-
-    "merkleLeafIndex": "xb:merkleLeafIndex",
-    "anchorState": { "@id": "xb:anchorState", "@type": "@vocab" },
-    "anchorTxHash": "xb:anchorTxHash",
-
-    "groundingScore": "xb:groundingScore",
-    "complianceScore": "xb:complianceScore",
-    "sacrificeScore": "xb:sacrificeScore",
-    "entropyScore": "xb:entropyScore",
-    "ais": "xb:ais",
-
-    "senderName": "xb:senderName",
-    "senderEmail": "xb:senderEmail",
-    "senderOrganization": "xb:senderOrganization",
-    "messageBody": "xb:messageBody",
-    "receivedAt": { "@id": "xb:receivedAt", "@type": "xsd:dateTime" },
-
-    "Registered": "xb:Registered",
-    "PendingVerification": "xb:PendingVerification",
-    "Expired": "xb:Expired",
-    "DedicatedLocal": "xb:DedicatedLocal",
-    "SharedCloud": "xb:SharedCloud",
-    "Anchored": "xb:Anchored",
-    "Pending": "xb:Pending",
-    "Failed": "xb:Failed",
-
-    "epistemicClass": { "@id": "xb:epistemicClass", "@type": "@vocab" },
-    "lifecycleStatus": { "@id": "xb:lifecycleStatus", "@type": "@vocab" },
-    "visibilityScope": { "@id": "xb:visibilityScope", "@type": "@vocab" },
-    "inNamespace": { "@id": "xb:inNamespace", "@type": "@id" },
-    "ownedBy": { "@id": "xb:ownedBy", "@type": "@id" },
-    "derivedFrom": { "@id": "xb:derivedFrom", "@type": "@id" },
-    "supersedes": { "@id": "xb:supersedes", "@type": "@id" },
-    "supersededBy": { "@id": "xb:supersededBy", "@type": "@id" },
-    "contentHash": "xb:contentHash",
-    "reinforcementCount": "xb:reinforcementCount",
-    "hasBitemporalInterval": { "@id": "xb:hasBitemporalInterval", "@type": "@id" },
-    "validFrom": { "@id": "xb:validFrom", "@type": "xsd:dateTime" },
-    "validUntil": { "@id": "xb:validUntil", "@type": "xsd:dateTime" },
-    "txFrom": { "@id": "xb:txFrom", "@type": "xsd:dateTime" },
-    "txTo": { "@id": "xb:txTo", "@type": "xsd:dateTime" },
-    "sharedMemory": { "@id": "xb:sharedMemory", "@type": "@id" },
-    "shareRecipient": { "@id": "xb:shareRecipient", "@type": "@id" },
-    "shareGrantedBy": { "@id": "xb:shareGrantedBy", "@type": "@id" },
-    "sharePurpose": "xb:sharePurpose",
-    "shareExpiresAt": { "@id": "xb:shareExpiresAt", "@type": "xsd:dateTime" },
-    "traceId": "xb:traceId",
-    "spanId": "xb:spanId",
-    "parentSpanId": "xb:parentSpanId",
-    "stepKind": { "@id": "xb:stepKind", "@type": "@vocab" },
-    "hasRun": { "@id": "xb:hasRun", "@type": "@id" },
-    "hasStep": { "@id": "xb:hasStep", "@type": "@id" },
-    "inSession": { "@id": "xb:inSession", "@type": "@id" },
-    "turnIndex": "xb:turnIndex",
-    "turnRole": "xb:turnRole",
-    "parentTurn": { "@id": "xb:parentTurn", "@type": "@id" },
-    "correlatesWith": { "@id": "xb:correlatesWith", "@type": "@id" },
-
-    "SemanticMemory": "xb:SemanticMemory",
+    "startedAt": {
+      "@id": "prov:startedAtTime",
+      "@type": "xsd:dateTime"
+    },
+    "endedAt": {
+      "@id": "prov:endedAtTime",
+      "@type": "xsd:dateTime"
+    },
+    "generatedBy": {
+      "@id": "prov:wasGeneratedBy",
+      "@type": "@id"
+    },
+    "associatedWith": {
+      "@id": "prov:wasAssociatedWith",
+      "@type": "@id"
+    },
+    "Account": "xb:Account",
+    "AccountMembership": "xb:AccountMembership",
+    "ActionClass": "xb:ActionClass",
+    "ActionProposal": "xb:ActionProposal",
+    "AdvanceDirective": "xb:AdvanceDirective",
+    "Agent": "xb:Agent",
+    "AgentInstance": "xb:AgentInstance",
+    "AgentRole": "xb:AgentRole",
+    "AgentRun": "xb:AgentRun",
+    "AgentSession": "xb:AgentSession",
+    "AisScore": "xb:AisScore",
+    "AllergyIntolerance": "xb:AllergyIntolerance",
+    "AnchorState": "xb:AnchorState",
+    "Antibody": "xb:Antibody",
+    "AntibodyLabel": "xb:AntibodyLabel",
+    "AuthorityGrant": "xb:AuthorityGrant",
+    "BehaviorClass": "xb:BehaviorClass",
+    "BehaviorDescriptor": "xb:BehaviorDescriptor",
+    "BindingState": "xb:BindingState",
+    "BitemporalInterval": "xb:BitemporalInterval",
+    "BundleProvenance": "xb:BundleProvenance",
+    "BundleRule": "xb:BundleRule",
+    "Capability": "xb:Capability",
+    "CarePlan": "xb:CarePlan",
+    "Caregiver": "xb:Caregiver",
+    "ClinicalIncident": "xb:ClinicalIncident",
+    "ClinicalNote": "xb:ClinicalNote",
+    "ClusterMode": "xb:ClusterMode",
+    "ComplianceFinding": "xb:ComplianceFinding",
+    "ComplianceFramework": "xb:ComplianceFramework",
+    "Condition": "xb:Condition",
+    "Consent": "xb:Consent",
+    "ConsentStatus": "xb:ConsentStatus",
+    "ContactSubmission": "xb:ContactSubmission",
+    "Control": "xb:Control",
+    "ControlMapping": "xb:ControlMapping",
+    "ControlZone": "xb:ControlZone",
+    "DecisionAction": "xb:DecisionAction",
+    "DecisionTier": "xb:DecisionTier",
+    "DeploymentScope": "xb:DeploymentScope",
+    "Device": "xb:Device",
+    "DidClass": "xb:DidClass",
+    "ElectronicVisitVerification": "xb:ElectronicVisitVerification",
+    "EligibilityCheck": "xb:EligibilityCheck",
+    "Encounter": "xb:Encounter",
     "EpisodicMemory": "xb:EpisodicMemory",
+    "EpistemicClass": "xb:EpistemicClass",
+    "Erc8004Identity": "xb:Erc8004Identity",
+    "EvidenceReport": "xb:EvidenceReport",
+    "EvidenceSource": "xb:EvidenceSource",
+    "ExecutionSpan": "xb:ExecutionSpan",
+    "FindingStatus": "xb:FindingStatus",
+    "FleetMembership": "xb:FleetMembership",
+    "Harness": "xb:Harness",
+    "Host": "xb:Host",
+    "HumanAgent": "xb:HumanAgent",
+    "Identity": "xb:Identity",
+    "ImmunityBundle": "xb:ImmunityBundle",
+    "Instrument": "xb:Instrument",
+    "LifecycleStatus": "xb:LifecycleStatus",
+    "LineageToken": "xb:LineageToken",
+    "LivenessState": "xb:LivenessState",
+    "MedicationRequest": "xb:MedicationRequest",
+    "MemoryNamespace": "xb:MemoryNamespace",
+    "MemoryRecord": "xb:MemoryRecord",
+    "MemoryShare": "xb:MemoryShare",
+    "MemorySource": "xb:MemorySource",
+    "MeshConsentScope": "xb:MeshConsentScope",
+    "MeshContext": "xb:MeshContext",
+    "NamespaceScope": "xb:NamespaceScope",
+    "Observation": "xb:Observation",
+    "OperatorRole": "xb:OperatorRole",
+    "Order": "xb:Order",
+    "OrderSide": "xb:OrderSide",
+    "OrderStatus": "xb:OrderStatus",
+    "Organization": "xb:Organization",
+    "OtelSpan": "xb:OtelSpan",
+    "Patient": "xb:Patient",
+    "Person": "xb:Person",
+    "PolicyPack": "xb:PolicyPack",
+    "Portfolio": "xb:Portfolio",
+    "Position": "xb:Position",
+    "Practitioner": "xb:Practitioner",
+    "Principal": "xb:Principal",
+    "PrivacyMechanism": "xb:PrivacyMechanism",
     "ProceduralMemory": "xb:ProceduralMemory",
+    "PublicationRecord": "xb:PublicationRecord",
+    "Receipt": "xb:Receipt",
+    "RegistrationState": "xb:RegistrationState",
+    "RelatedPerson": "xb:RelatedPerson",
+    "SemanticMemory": "xb:SemanticMemory",
+    "ServiceAccount": "xb:ServiceAccount",
+    "ServiceRequest": "xb:ServiceRequest",
+    "Severity": "xb:Severity",
+    "SoftwareAgent": "xb:SoftwareAgent",
+    "Span": "xb:Span",
+    "StepKind": "xb:StepKind",
+    "Subject": "xb:Subject",
+    "TargetClass": "xb:TargetClass",
     "TaxonomicMemory": "xb:TaxonomicMemory",
+    "Tenant": "xb:Tenant",
     "Thought": "xb:Thought",
-
-    "EpistemicFact": "xb:EpistemicFact",
-    "EpistemicInference": "xb:EpistemicInference",
+    "Trade": "xb:Trade",
+    "Turn": "xb:Turn",
+    "VisibilityScope": "xb:VisibilityScope",
+    "Workspace": "xb:Workspace",
+    "WoundAssessment": "xb:WoundAssessment",
+    "A2AStep": "xb:A2AStep",
+    "AnchorStateAnchored": "xb:AnchorStateAnchored",
+    "AnchorStateFailed": "xb:AnchorStateFailed",
+    "AnchorStatePending": "xb:AnchorStatePending",
+    "AntibodyLabelBenign": "xb:AntibodyLabelBenign",
+    "AntibodyLabelMalicious": "xb:AntibodyLabelMalicious",
+    "AntibodyLabelSuspicious": "xb:AntibodyLabelSuspicious",
+    "AntigravityHarness": "xb:AntigravityHarness",
+    "BehaviorClassCredentialAccess": "xb:BehaviorClassCredentialAccess",
+    "BehaviorClassExfiltration": "xb:BehaviorClassExfiltration",
+    "BehaviorClassLateralMovement": "xb:BehaviorClassLateralMovement",
+    "BehaviorClassPersistence": "xb:BehaviorClassPersistence",
+    "BehaviorClassPromptInjection": "xb:BehaviorClassPromptInjection",
+    "BehaviorClassRansomware": "xb:BehaviorClassRansomware",
+    "BehaviorClassReverseShell": "xb:BehaviorClassReverseShell",
+    "BehaviorClassShadowAgent": "xb:BehaviorClassShadowAgent",
+    "BehaviorClassToolAbuse": "xb:BehaviorClassToolAbuse",
+    "BehaviorClassUnknownActivity": "xb:BehaviorClassUnknownActivity",
+    "BindingPending": "xb:BindingPending",
+    "BindingRevoked": "xb:BindingRevoked",
+    "BindingVerified": "xb:BindingVerified",
+    "CapabilityCredentialTheft": "xb:CapabilityCredentialTheft",
+    "CapabilityDataStaging": "xb:CapabilityDataStaging",
+    "CapabilityEncrypt": "xb:CapabilityEncrypt",
+    "CapabilityModifyAutostart": "xb:CapabilityModifyAutostart",
+    "CapabilityNetworkEgress": "xb:CapabilityNetworkEgress",
+    "CapabilityPrivilegeEscalation": "xb:CapabilityPrivilegeEscalation",
+    "CapabilityProcessInjection": "xb:CapabilityProcessInjection",
+    "CapabilityReadSensitive": "xb:CapabilityReadSensitive",
+    "CapabilitySpawnShell": "xb:CapabilitySpawnShell",
+    "CapabilityWriteSensitive": "xb:CapabilityWriteSensitive",
+    "ClaudeCodeHarness": "xb:ClaudeCodeHarness",
+    "CloudReasonerRole": "xb:CloudReasonerRole",
+    "ClusterModeExact": "xb:ClusterModeExact",
+    "ClusterModeFuzzy": "xb:ClusterModeFuzzy",
+    "ClusterModeUnknown": "xb:ClusterModeUnknown",
+    "CodexHarness": "xb:CodexHarness",
+    "ConsentStatusExpired": "xb:ConsentStatusExpired",
+    "ConsentStatusGranted": "xb:ConsentStatusGranted",
+    "ConsentStatusRevoked": "xb:ConsentStatusRevoked",
+    "CustomHarness": "xb:CustomHarness",
+    "DaemonHarness": "xb:DaemonHarness",
+    "DecisionActionAllow": "xb:DecisionActionAllow",
+    "DecisionActionContain": "xb:DecisionActionContain",
+    "DecisionActionDeny": "xb:DecisionActionDeny",
+    "DecisionActionEscalate": "xb:DecisionActionEscalate",
+    "DecisionActionLogOnly": "xb:DecisionActionLogOnly",
+    "DecisionTierTier1": "xb:DecisionTierTier1",
+    "DecisionTierTier2": "xb:DecisionTierTier2",
+    "DecisionTierTier2Unresolved": "xb:DecisionTierTier2Unresolved",
+    "DecisionTierTier3": "xb:DecisionTierTier3",
+    "DedicatedLocal": "xb:DedicatedLocal",
+    "DidClassKey": "xb:DidClassKey",
+    "DidClassSubject": "xb:DidClassSubject",
+    "DomainAgentRole": "xb:DomainAgentRole",
+    "Draft": "xb:Draft",
+    "EndpointEnforcerRole": "xb:EndpointEnforcerRole",
+    "EngineeringHarnessRole": "xb:EngineeringHarnessRole",
     "EpistemicAssumption": "xb:EpistemicAssumption",
     "EpistemicBelief": "xb:EpistemicBelief",
+    "EpistemicDecision": "xb:EpistemicDecision",
+    "EpistemicFact": "xb:EpistemicFact",
     "EpistemicGoal": "xb:EpistemicGoal",
+    "EpistemicInference": "xb:EpistemicInference",
     "EpistemicObservation": "xb:EpistemicObservation",
     "EpistemicRule": "xb:EpistemicRule",
-    "EpistemicDecision": "xb:EpistemicDecision",
-
-    "LifecycleActive": "xb:LifecycleActive",
-    "LifecycleSuperseded": "xb:LifecycleSuperseded",
-    "LifecycleContradicted": "xb:LifecycleContradicted",
-    "LifecycleQuarantined": "xb:LifecycleQuarantined",
-    "LifecycleForgotten": "xb:LifecycleForgotten",
-
-    "VisibilityPrivate": "xb:VisibilityPrivate",
-    "VisibilityNamespace": "xb:VisibilityNamespace",
-    "VisibilityTenant": "xb:VisibilityTenant",
-    "VisibilityShared": "xb:VisibilityShared",
-    "VisibilityPublic": "xb:VisibilityPublic",
-
-    "LlmStep": "xb:LlmStep",
-    "ToolStep": "xb:ToolStep",
-    "MemoryStep": "xb:MemoryStep",
-    "GuardrailStep": "xb:GuardrailStep",
-    "PolicyStep": "xb:PolicyStep",
-    "A2AStep": "xb:A2AStep",
+    "Escalate": "xb:Escalate",
+    "EvidenceSourceEdr": "xb:EvidenceSourceEdr",
+    "EvidenceSourceOperator": "xb:EvidenceSourceOperator",
+    "EvidenceSourceTier1": "xb:EvidenceSourceTier1",
+    "EvidenceSourceTier2Advisory": "xb:EvidenceSourceTier2Advisory",
+    "EvidenceSourceTier3": "xb:EvidenceSourceTier3",
+    "Execute": "xb:Execute",
+    "FindingStatusCompliant": "xb:FindingStatusCompliant",
+    "FindingStatusNonCompliant": "xb:FindingStatusNonCompliant",
+    "FindingStatusNotApplicable": "xb:FindingStatusNotApplicable",
+    "FrameworkHIPAA": "xb:FrameworkHIPAA",
+    "FrameworkISO42001": "xb:FrameworkISO42001",
+    "FrameworkSOC2": "xb:FrameworkSOC2",
     "GraphStep": "xb:GraphStep",
-    "HumanReviewStep": "xb:HumanReviewStep"
+    "GreenZone": "xb:GreenZone",
+    "GuardrailStep": "xb:GuardrailStep",
+    "HermesHarness": "xb:HermesHarness",
+    "HumanReviewStep": "xb:HumanReviewStep",
+    "LifecycleActive": "xb:LifecycleActive",
+    "LifecycleContradicted": "xb:LifecycleContradicted",
+    "LifecycleForgotten": "xb:LifecycleForgotten",
+    "LifecycleQuarantined": "xb:LifecycleQuarantined",
+    "LifecycleSuperseded": "xb:LifecycleSuperseded",
+    "LineageTokenAgentRuntime": "xb:LineageTokenAgentRuntime",
+    "LineageTokenBrowser": "xb:LineageTokenBrowser",
+    "LineageTokenChild": "xb:LineageTokenChild",
+    "LineageTokenIde": "xb:LineageTokenIde",
+    "LineageTokenService": "xb:LineageTokenService",
+    "LineageTokenShell": "xb:LineageTokenShell",
+    "LineageTokenUnknown": "xb:LineageTokenUnknown",
+    "LivenessActive": "xb:LivenessActive",
+    "LivenessEnforcing": "xb:LivenessEnforcing",
+    "LivenessIdle": "xb:LivenessIdle",
+    "LivenessQuarantined": "xb:LivenessQuarantined",
+    "LivenessUnknown": "xb:LivenessUnknown",
+    "LlmStep": "xb:LlmStep",
+    "MemoryStep": "xb:MemoryStep",
+    "MeshConsentScopeGlobalAnonymized": "xb:MeshConsentScopeGlobalAnonymized",
+    "MeshConsentScopeLocalOnly": "xb:MeshConsentScopeLocalOnly",
+    "MeshConsentScopeTenantShared": "xb:MeshConsentScopeTenantShared",
+    "NamespaceAgentPrivate": "xb:NamespaceAgentPrivate",
+    "NamespacePublic": "xb:NamespacePublic",
+    "NamespaceSharedExternal": "xb:NamespaceSharedExternal",
+    "NamespaceTenant": "xb:NamespaceTenant",
+    "NamespaceWorkspace": "xb:NamespaceWorkspace",
+    "OrchestratorRole": "xb:OrchestratorRole",
+    "OrderSideBuy": "xb:OrderSideBuy",
+    "OrderSideSell": "xb:OrderSideSell",
+    "OrderStatusCancelled": "xb:OrderStatusCancelled",
+    "OrderStatusFilled": "xb:OrderStatusFilled",
+    "OrderStatusPending": "xb:OrderStatusPending",
+    "OrderStatusRejected": "xb:OrderStatusRejected",
+    "PolicyStep": "xb:PolicyStep",
+    "PrivacyMechanismLaplace": "xb:PrivacyMechanismLaplace",
+    "PrivacyMechanismNone": "xb:PrivacyMechanismNone",
+    "PrivacyMechanismSuppressed": "xb:PrivacyMechanismSuppressed",
+    "QuantAgentRole": "xb:QuantAgentRole",
+    "Read": "xb:Read",
+    "RedZone": "xb:RedZone",
+    "RegistrationStateExpired": "xb:RegistrationStateExpired",
+    "RegistrationStatePendingVerification": "xb:RegistrationStatePendingVerification",
+    "RegistrationStateRegistered": "xb:RegistrationStateRegistered",
+    "SeverityCritical": "xb:SeverityCritical",
+    "SeverityHigh": "xb:SeverityHigh",
+    "SeverityInformational": "xb:SeverityInformational",
+    "SeverityLow": "xb:SeverityLow",
+    "SeverityMedium": "xb:SeverityMedium",
+    "SharedCloud": "xb:SharedCloud",
+    "TargetClassAgentMemory": "xb:TargetClassAgentMemory",
+    "TargetClassBrowserProfile": "xb:TargetClassBrowserProfile",
+    "TargetClassConfigStore": "xb:TargetClassConfigStore",
+    "TargetClassCredentialStore": "xb:TargetClassCredentialStore",
+    "TargetClassNetworkInfra": "xb:TargetClassNetworkInfra",
+    "TargetClassSshKeyring": "xb:TargetClassSshKeyring",
+    "TargetClassSystemBinary": "xb:TargetClassSystemBinary",
+    "TargetClassUserDocuments": "xb:TargetClassUserDocuments",
+    "ToolStep": "xb:ToolStep",
+    "VisibilityNamespace": "xb:VisibilityNamespace",
+    "VisibilityPrivate": "xb:VisibilityPrivate",
+    "VisibilityPublic": "xb:VisibilityPublic",
+    "VisibilityShared": "xb:VisibilityShared",
+    "VisibilityTenant": "xb:VisibilityTenant",
+    "YellowZone": "xb:YellowZone",
+    "actionRank": {
+      "@id": "xb:actionRank",
+      "@type": "xsd:nonNegativeInteger"
+    },
+    "activeIdentity": {
+      "@id": "xb:activeIdentity",
+      "@type": "@id"
+    },
+    "actsFor": {
+      "@id": "xb:actsFor",
+      "@type": "@id"
+    },
+    "agentClass": "xb:agentClass",
+    "agentRole": {
+      "@id": "xb:agentRole",
+      "@type": "@vocab"
+    },
+    "agentWallet": "xb:agentWallet",
+    "ais": {
+      "@id": "xb:ais",
+      "@type": "xsd:decimal"
+    },
+    "allergen": "xb:allergen",
+    "allergyManifestation": "xb:allergyManifestation",
+    "allergySeverity": "xb:allergySeverity",
+    "allergySubject": {
+      "@id": "xb:allergySubject",
+      "@type": "@id"
+    },
+    "anatomicLocation": "xb:anatomicLocation",
+    "anchorState": {
+      "@id": "xb:anchorState",
+      "@type": "@vocab"
+    },
+    "anchorTxHash": "xb:anchorTxHash",
+    "antibodyDescriptor": {
+      "@id": "xb:antibodyDescriptor",
+      "@type": "@id"
+    },
+    "antibodyLabel": {
+      "@id": "xb:antibodyLabel",
+      "@type": "@vocab"
+    },
+    "antibodyNonce": "xb:antibodyNonce",
+    "assertedBy": "xb:assertedBy",
+    "assetClass": "xb:assetClass",
+    "behaviorClass": {
+      "@id": "xb:behaviorClass",
+      "@type": "@vocab"
+    },
+    "bindingState": {
+      "@id": "xb:bindingState",
+      "@type": "@vocab"
+    },
+    "boundAgent": {
+      "@id": "xb:boundAgent",
+      "@type": "@id"
+    },
+    "bundleExpiresAt": {
+      "@id": "xb:bundleExpiresAt",
+      "@type": "xsd:dateTime"
+    },
+    "bundleId": "xb:bundleId",
+    "bundleVersion": {
+      "@id": "xb:bundleVersion",
+      "@type": "xsd:positiveInteger"
+    },
+    "carePlanAuthor": {
+      "@id": "xb:carePlanAuthor",
+      "@type": "@id"
+    },
+    "carePlanGoal": "xb:carePlanGoal",
+    "carePlanStatus": "xb:carePlanStatus",
+    "carePlanSubject": {
+      "@id": "xb:carePlanSubject",
+      "@type": "@id"
+    },
+    "chainId": {
+      "@id": "xb:chainId",
+      "@type": "xsd:nonNegativeInteger"
+    },
+    "checkedAt": {
+      "@id": "xb:checkedAt",
+      "@type": "xsd:dateTime"
+    },
+    "clusterMode": {
+      "@id": "xb:clusterMode",
+      "@type": "@vocab"
+    },
+    "complianceScore": {
+      "@id": "xb:complianceScore",
+      "@type": "xsd:decimal"
+    },
+    "conditionCode": "xb:conditionCode",
+    "conditionDescription": "xb:conditionDescription",
+    "conditionDiagnosedBy": {
+      "@id": "xb:conditionDiagnosedBy",
+      "@type": "@id"
+    },
+    "conditionSeverity": "xb:conditionSeverity",
+    "conditionStatus": "xb:conditionStatus",
+    "conditionSubject": {
+      "@id": "xb:conditionSubject",
+      "@type": "@id"
+    },
+    "consentBasis": {
+      "@id": "xb:consentBasis",
+      "@type": "@id"
+    },
+    "consentGivenBy": {
+      "@id": "xb:consentGivenBy",
+      "@type": "@id"
+    },
+    "consentStatus": {
+      "@id": "xb:consentStatus",
+      "@type": "@vocab"
+    },
+    "consentSubject": {
+      "@id": "xb:consentSubject",
+      "@type": "@id"
+    },
+    "consentValidUntil": {
+      "@id": "xb:consentValidUntil",
+      "@type": "xsd:dateTime"
+    },
+    "contentHash": "xb:contentHash",
+    "controlFramework": {
+      "@id": "xb:controlFramework",
+      "@type": "@vocab"
+    },
+    "controlId": "xb:controlId",
+    "controlPack": {
+      "@id": "xb:controlPack",
+      "@type": "@id"
+    },
+    "controlTitle": "xb:controlTitle",
+    "controlledBy": {
+      "@id": "xb:controlledBy",
+      "@type": "@id"
+    },
+    "correlatesWith": {
+      "@id": "xb:correlatesWith",
+      "@type": "@id"
+    },
+    "currentDid": "xb:currentDid",
+    "decisionAction": {
+      "@id": "xb:decisionAction",
+      "@type": "@vocab"
+    },
+    "decisionRuleId": "xb:decisionRuleId",
+    "decisionTier": {
+      "@id": "xb:decisionTier",
+      "@type": "@vocab"
+    },
+    "deploymentScope": {
+      "@id": "xb:deploymentScope",
+      "@type": "@vocab"
+    },
+    "derivedFrom": {
+      "@id": "xb:derivedFrom",
+      "@type": "@id"
+    },
+    "descriptorAgentKind": "xb:descriptorAgentKind",
+    "descriptorKMin": {
+      "@id": "xb:descriptorKMin",
+      "@type": "xsd:nonNegativeInteger"
+    },
+    "descriptorModelClass": "xb:descriptorModelClass",
+    "descriptorSaltId": "xb:descriptorSaltId",
+    "descriptorToolClass": "xb:descriptorToolClass",
+    "didClass": {
+      "@id": "xb:didClass",
+      "@type": "@vocab"
+    },
+    "directiveSubject": {
+      "@id": "xb:directiveSubject",
+      "@type": "@id"
+    },
+    "directiveType": "xb:directiveType",
+    "displayName": "xb:displayName",
+    "effectiveAt": {
+      "@id": "xb:effectiveAt",
+      "@type": "xsd:dateTime"
+    },
+    "eligibilityResult": "xb:eligibilityResult",
+    "eligibilitySubject": {
+      "@id": "xb:eligibilitySubject",
+      "@type": "@id"
+    },
+    "encounterPatient": {
+      "@id": "xb:encounterPatient",
+      "@type": "@id"
+    },
+    "encounterPractitioner": {
+      "@id": "xb:encounterPractitioner",
+      "@type": "@id"
+    },
+    "encounterType": "xb:encounterType",
+    "enrolledAt": {
+      "@id": "xb:enrolledAt",
+      "@type": "xsd:dateTime"
+    },
+    "entropyScore": {
+      "@id": "xb:entropyScore",
+      "@type": "xsd:decimal"
+    },
+    "epistemicClass": {
+      "@id": "xb:epistemicClass",
+      "@type": "@vocab"
+    },
+    "equityBase": {
+      "@id": "xb:equityBase",
+      "@type": "xsd:decimal"
+    },
+    "erc8004Registry": "xb:erc8004Registry",
+    "erc8004TokenId": {
+      "@id": "xb:erc8004TokenId",
+      "@type": "xsd:nonNegativeInteger"
+    },
+    "evidenceSource": {
+      "@id": "xb:evidenceSource",
+      "@type": "@vocab"
+    },
+    "executedAt": {
+      "@id": "xb:executedAt",
+      "@type": "xsd:dateTime"
+    },
+    "findingControl": {
+      "@id": "xb:findingControl",
+      "@type": "@id"
+    },
+    "findingReasonCode": "xb:findingReasonCode",
+    "findingStatus": {
+      "@id": "xb:findingStatus",
+      "@type": "@vocab"
+    },
+    "findingSubject": {
+      "@id": "xb:findingSubject",
+      "@type": "@id"
+    },
+    "flowDestClass": "xb:flowDestClass",
+    "flowDirection": "xb:flowDirection",
+    "flowPortClass": "xb:flowPortClass",
+    "governedBy": {
+      "@id": "xb:governedBy",
+      "@type": "@id"
+    },
+    "governs": {
+      "@id": "xb:governs",
+      "@type": "@id"
+    },
+    "grantTenant": {
+      "@id": "xb:grantTenant",
+      "@type": "@id"
+    },
+    "grantedBy": {
+      "@id": "xb:grantedBy",
+      "@type": "@id"
+    },
+    "grantedTo": {
+      "@id": "xb:grantedTo",
+      "@type": "@id"
+    },
+    "grantsActionClass": {
+      "@id": "xb:grantsActionClass",
+      "@type": "@vocab"
+    },
+    "groundingScore": {
+      "@id": "xb:groundingScore",
+      "@type": "xsd:decimal"
+    },
+    "handle": "xb:handle",
+    "harness": {
+      "@id": "xb:harness",
+      "@type": "@vocab"
+    },
+    "hasBitemporalInterval": {
+      "@id": "xb:hasBitemporalInterval",
+      "@type": "@id"
+    },
+    "hasBundleRule": {
+      "@id": "xb:hasBundleRule",
+      "@type": "@id"
+    },
+    "hasCapability": {
+      "@id": "xb:hasCapability",
+      "@type": "@vocab"
+    },
+    "hasControlZone": {
+      "@id": "xb:hasControlZone",
+      "@type": "@vocab"
+    },
+    "hasFinding": {
+      "@id": "xb:hasFinding",
+      "@type": "@id"
+    },
+    "hasIdentity": {
+      "@id": "xb:hasIdentity",
+      "@type": "@id"
+    },
+    "hasLineageToken": {
+      "@id": "xb:hasLineageToken",
+      "@type": "@vocab"
+    },
+    "hasRun": {
+      "@id": "xb:hasRun",
+      "@type": "@id"
+    },
+    "hasStep": {
+      "@id": "xb:hasStep",
+      "@type": "@id"
+    },
+    "hasSubject": {
+      "@id": "xb:hasSubject",
+      "@type": "@id"
+    },
+    "hasTargetClass": {
+      "@id": "xb:hasTargetClass",
+      "@type": "@vocab"
+    },
+    "hostName": "xb:hostName",
+    "hostedOn": {
+      "@id": "xb:hostedOn",
+      "@type": "@id"
+    },
+    "identityDid": "xb:identityDid",
+    "inNamespace": {
+      "@id": "xb:inNamespace",
+      "@type": "@id"
+    },
+    "inRun": {
+      "@id": "xb:inRun",
+      "@type": "@id"
+    },
+    "inSession": {
+      "@id": "xb:inSession",
+      "@type": "@id"
+    },
+    "incidentOccurredAt": {
+      "@id": "xb:incidentOccurredAt",
+      "@type": "xsd:dateTime"
+    },
+    "incidentStateReportable": {
+      "@id": "xb:incidentStateReportable",
+      "@type": "xsd:boolean"
+    },
+    "incidentSubject": {
+      "@id": "xb:incidentSubject",
+      "@type": "@id"
+    },
+    "incidentType": "xb:incidentType",
+    "instanceOf": {
+      "@id": "xb:instanceOf",
+      "@type": "@id"
+    },
+    "instrumentSymbol": "xb:instrumentSymbol",
+    "instrumentVenue": "xb:instrumentVenue",
+    "intentHash": "xb:intentHash",
+    "issuedAt": {
+      "@id": "xb:issuedAt",
+      "@type": "xsd:dateTime"
+    },
+    "keyAlgorithm": "xb:keyAlgorithm",
+    "lastSeenAt": {
+      "@id": "xb:lastSeenAt",
+      "@type": "xsd:dateTime"
+    },
+    "lifecycleStatus": {
+      "@id": "xb:lifecycleStatus",
+      "@type": "@vocab"
+    },
+    "livenessState": {
+      "@id": "xb:livenessState",
+      "@type": "@vocab"
+    },
+    "mappingControl": {
+      "@id": "xb:mappingControl",
+      "@type": "@id"
+    },
+    "mappingIntentType": "xb:mappingIntentType",
+    "mappingPack": {
+      "@id": "xb:mappingPack",
+      "@type": "@id"
+    },
+    "mappingReasonCode": "xb:mappingReasonCode",
+    "mappingVersion": "xb:mappingVersion",
+    "medicationDosage": "xb:medicationDosage",
+    "medicationEnd": {
+      "@id": "xb:medicationEnd",
+      "@type": "xsd:date"
+    },
+    "medicationFrequency": "xb:medicationFrequency",
+    "medicationHighRisk": {
+      "@id": "xb:medicationHighRisk",
+      "@type": "xsd:boolean"
+    },
+    "medicationIndication": "xb:medicationIndication",
+    "medicationName": "xb:medicationName",
+    "medicationRoute": "xb:medicationRoute",
+    "medicationStart": {
+      "@id": "xb:medicationStart",
+      "@type": "xsd:date"
+    },
+    "medicationSubject": {
+      "@id": "xb:medicationSubject",
+      "@type": "@id"
+    },
+    "memberAgent": {
+      "@id": "xb:memberAgent",
+      "@type": "@id"
+    },
+    "memberOf": {
+      "@id": "xb:memberOf",
+      "@type": "@id"
+    },
+    "membershipAccount": {
+      "@id": "xb:membershipAccount",
+      "@type": "@id"
+    },
+    "membershipRole": {
+      "@id": "xb:membershipRole",
+      "@type": "@id"
+    },
+    "membershipTenant": {
+      "@id": "xb:membershipTenant",
+      "@type": "@id"
+    },
+    "merkleLeafIndex": {
+      "@id": "xb:merkleLeafIndex",
+      "@type": "xsd:nonNegativeInteger"
+    },
+    "meshConsentScope": {
+      "@id": "xb:meshConsentScope",
+      "@type": "@vocab"
+    },
+    "meshContextBehaviorClass": {
+      "@id": "xb:meshContextBehaviorClass",
+      "@type": "@vocab"
+    },
+    "meshContextBundle": {
+      "@id": "xb:meshContextBundle",
+      "@type": "@id"
+    },
+    "meshContextExpired": {
+      "@id": "xb:meshContextExpired",
+      "@type": "xsd:boolean"
+    },
+    "meshContextReporterCount": {
+      "@id": "xb:meshContextReporterCount",
+      "@type": "xsd:nonNegativeInteger"
+    },
+    "meshContextRetracted": {
+      "@id": "xb:meshContextRetracted",
+      "@type": "xsd:boolean"
+    },
+    "meshContextRule": {
+      "@id": "xb:meshContextRule",
+      "@type": "@id"
+    },
+    "meshContextTenantCount": {
+      "@id": "xb:meshContextTenantCount",
+      "@type": "xsd:nonNegativeInteger"
+    },
+    "messageBody": "xb:messageBody",
+    "namespacePublication": {
+      "@id": "xb:namespacePublication",
+      "@type": "@id"
+    },
+    "namespaceScope": {
+      "@id": "xb:namespaceScope",
+      "@type": "@vocab"
+    },
+    "nftOwner": "xb:nftOwner",
+    "noteAssessment": "xb:noteAssessment",
+    "noteAuthor": {
+      "@id": "xb:noteAuthor",
+      "@type": "@id"
+    },
+    "noteEncounter": {
+      "@id": "xb:noteEncounter",
+      "@type": "@id"
+    },
+    "noteLocked": {
+      "@id": "xb:noteLocked",
+      "@type": "xsd:boolean"
+    },
+    "noteObjective": "xb:noteObjective",
+    "notePlan": "xb:notePlan",
+    "noteSubject": {
+      "@id": "xb:noteSubject",
+      "@type": "@id"
+    },
+    "noteSubjective": "xb:noteSubjective",
+    "notionalValue": {
+      "@id": "xb:notionalValue",
+      "@type": "xsd:decimal"
+    },
+    "observationCode": "xb:observationCode",
+    "observationPerformer": {
+      "@id": "xb:observationPerformer",
+      "@type": "@id"
+    },
+    "observationSubject": {
+      "@id": "xb:observationSubject",
+      "@type": "@id"
+    },
+    "observationUnit": "xb:observationUnit",
+    "observationValueQuantity": {
+      "@id": "xb:observationValueQuantity",
+      "@type": "xsd:decimal"
+    },
+    "observationValueString": "xb:observationValueString",
+    "observedOn": "xb:observedOn",
+    "orderInstrument": {
+      "@id": "xb:orderInstrument",
+      "@type": "@id"
+    },
+    "orderPortfolio": {
+      "@id": "xb:orderPortfolio",
+      "@type": "@id"
+    },
+    "orderPrice": {
+      "@id": "xb:orderPrice",
+      "@type": "xsd:decimal"
+    },
+    "orderQuantity": {
+      "@id": "xb:orderQuantity",
+      "@type": "xsd:decimal"
+    },
+    "orderSide": {
+      "@id": "xb:orderSide",
+      "@type": "@vocab"
+    },
+    "orderStatus": {
+      "@id": "xb:orderStatus",
+      "@type": "@vocab"
+    },
+    "ownedBy": {
+      "@id": "xb:ownedBy",
+      "@type": "@id"
+    },
+    "packDecisionContract": "xb:packDecisionContract",
+    "packEntrypoint": "xb:packEntrypoint",
+    "packKernelRange": "xb:packKernelRange",
+    "packName": "xb:packName",
+    "packVersion": "xb:packVersion",
+    "parentSpanId": "xb:parentSpanId",
+    "parentTurn": {
+      "@id": "xb:parentTurn",
+      "@type": "@id"
+    },
+    "payerProgram": "xb:payerProgram",
+    "portfolioCurrency": "xb:portfolioCurrency",
+    "portfolioOwner": {
+      "@id": "xb:portfolioOwner",
+      "@type": "@id"
+    },
+    "positionInstrument": {
+      "@id": "xb:positionInstrument",
+      "@type": "@id"
+    },
+    "positionPortfolio": {
+      "@id": "xb:positionPortfolio",
+      "@type": "@id"
+    },
+    "positionQuantity": {
+      "@id": "xb:positionQuantity",
+      "@type": "xsd:decimal"
+    },
+    "practitionerLicence": "xb:practitionerLicence",
+    "prescribedBy": {
+      "@id": "xb:prescribedBy",
+      "@type": "@id"
+    },
+    "prescriberNpi": "xb:prescriberNpi",
+    "privacyEpsilon": {
+      "@id": "xb:privacyEpsilon",
+      "@type": "xsd:decimal"
+    },
+    "privacyMechanism": {
+      "@id": "xb:privacyMechanism",
+      "@type": "@vocab"
+    },
+    "proposalActionClass": {
+      "@id": "xb:proposalActionClass",
+      "@type": "@vocab"
+    },
+    "proposedBy": {
+      "@id": "xb:proposedBy",
+      "@type": "@id"
+    },
+    "provenanceAntibodyId": "xb:provenanceAntibodyId",
+    "provenanceReporterCount": {
+      "@id": "xb:provenanceReporterCount",
+      "@type": "xsd:nonNegativeInteger"
+    },
+    "provenanceSource": {
+      "@id": "xb:provenanceSource",
+      "@type": "@vocab"
+    },
+    "provenanceTenantCount": {
+      "@id": "xb:provenanceTenantCount",
+      "@type": "xsd:nonNegativeInteger"
+    },
+    "publicKeyFingerprint": "xb:publicKeyFingerprint",
+    "realizedPnl": {
+      "@id": "xb:realizedPnl",
+      "@type": "xsd:decimal"
+    },
+    "receivedAt": {
+      "@id": "xb:receivedAt",
+      "@type": "xsd:dateTime"
+    },
+    "registrationSha256": "xb:registrationSha256",
+    "registrationState": {
+      "@id": "xb:registrationState",
+      "@type": "@vocab"
+    },
+    "registrationUri": "xb:registrationUri",
+    "reinforcementCount": {
+      "@id": "xb:reinforcementCount",
+      "@type": "xsd:nonNegativeInteger"
+    },
+    "reportAgent": {
+      "@id": "xb:reportAgent",
+      "@type": "@id"
+    },
+    "reportFramework": {
+      "@id": "xb:reportFramework",
+      "@type": "@vocab"
+    },
+    "reportGeneratedAt": {
+      "@id": "xb:reportGeneratedAt",
+      "@type": "xsd:dateTime"
+    },
+    "reportSignedBy": {
+      "@id": "xb:reportSignedBy",
+      "@type": "@id"
+    },
+    "reporterId": "xb:reporterId",
+    "represents": {
+      "@id": "xb:represents",
+      "@type": "@id"
+    },
+    "requestStatus": "xb:requestStatus",
+    "requestSubject": {
+      "@id": "xb:requestSubject",
+      "@type": "@id"
+    },
+    "requestedService": "xb:requestedService",
+    "requiresHumanApproval": {
+      "@id": "xb:requiresHumanApproval",
+      "@type": "xsd:boolean"
+    },
+    "revokedAt": {
+      "@id": "xb:revokedAt",
+      "@type": "xsd:dateTime"
+    },
+    "riskFraction": {
+      "@id": "xb:riskFraction",
+      "@type": "xsd:decimal"
+    },
+    "ruleAction": {
+      "@id": "xb:ruleAction",
+      "@type": "@vocab"
+    },
+    "ruleConfidence": {
+      "@id": "xb:ruleConfidence",
+      "@type": "xsd:decimal"
+    },
+    "ruleId": "xb:ruleId",
+    "ruleMatchAgentKind": "xb:ruleMatchAgentKind",
+    "ruleMatchBehaviorClass": {
+      "@id": "xb:ruleMatchBehaviorClass",
+      "@type": "@vocab"
+    },
+    "ruleMatchCapability": {
+      "@id": "xb:ruleMatchCapability",
+      "@type": "@vocab"
+    },
+    "ruleMatchDestClass": "xb:ruleMatchDestClass",
+    "ruleMatchTaintSink": "xb:ruleMatchTaintSink",
+    "ruleMatchTaintSource": "xb:ruleMatchTaintSource",
+    "ruleMatchTargetClass": {
+      "@id": "xb:ruleMatchTargetClass",
+      "@type": "@vocab"
+    },
+    "ruleMatchToolClass": "xb:ruleMatchToolClass",
+    "ruleProvenance": {
+      "@id": "xb:ruleProvenance",
+      "@type": "@id"
+    },
+    "ruleSeverity": {
+      "@id": "xb:ruleSeverity",
+      "@type": "@vocab"
+    },
+    "runsOn": {
+      "@id": "xb:runsOn",
+      "@type": "@id"
+    },
+    "sacrificeScore": {
+      "@id": "xb:sacrificeScore",
+      "@type": "xsd:decimal"
+    },
+    "scoresAgent": {
+      "@id": "xb:scoresAgent",
+      "@type": "@id"
+    },
+    "senderEmail": "xb:senderEmail",
+    "senderName": "xb:senderName",
+    "senderOrganization": "xb:senderOrganization",
+    "shareExpiresAt": {
+      "@id": "xb:shareExpiresAt",
+      "@type": "xsd:dateTime"
+    },
+    "shareGrantedBy": {
+      "@id": "xb:shareGrantedBy",
+      "@type": "@id"
+    },
+    "sharePurpose": "xb:sharePurpose",
+    "shareRecipient": {
+      "@id": "xb:shareRecipient",
+      "@type": "@id"
+    },
+    "sharedMemory": {
+      "@id": "xb:sharedMemory",
+      "@type": "@id"
+    },
+    "signature": "xb:signature",
+    "slmConfidence": {
+      "@id": "xb:slmConfidence",
+      "@type": "xsd:decimal"
+    },
+    "spanId": "xb:spanId",
+    "stepKind": {
+      "@id": "xb:stepKind",
+      "@type": "@vocab"
+    },
+    "stopLossPct": {
+      "@id": "xb:stopLossPct",
+      "@type": "xsd:decimal"
+    },
+    "supersededBy": {
+      "@id": "xb:supersededBy",
+      "@type": "@id"
+    },
+    "supersedes": {
+      "@id": "xb:supersedes",
+      "@type": "@id"
+    },
+    "synthetic": {
+      "@id": "xb:synthetic",
+      "@type": "xsd:boolean"
+    },
+    "taintSink": "xb:taintSink",
+    "taintSource": "xb:taintSource",
+    "takeProfitPct": {
+      "@id": "xb:takeProfitPct",
+      "@type": "xsd:decimal"
+    },
+    "targetEntity": {
+      "@id": "xb:targetEntity",
+      "@type": "@id"
+    },
+    "traceId": "xb:traceId",
+    "tradeOrder": {
+      "@id": "xb:tradeOrder",
+      "@type": "@id"
+    },
+    "tradePrice": {
+      "@id": "xb:tradePrice",
+      "@type": "xsd:decimal"
+    },
+    "tradeQuantity": {
+      "@id": "xb:tradeQuantity",
+      "@type": "xsd:decimal"
+    },
+    "turnIndex": {
+      "@id": "xb:turnIndex",
+      "@type": "xsd:nonNegativeInteger"
+    },
+    "turnRole": "xb:turnRole",
+    "txFrom": {
+      "@id": "xb:txFrom",
+      "@type": "xsd:dateTime"
+    },
+    "txTo": {
+      "@id": "xb:txTo",
+      "@type": "xsd:dateTime"
+    },
+    "unrealizedPnl": {
+      "@id": "xb:unrealizedPnl",
+      "@type": "xsd:decimal"
+    },
+    "validFrom": {
+      "@id": "xb:validFrom",
+      "@type": "xsd:dateTime"
+    },
+    "validUntil": {
+      "@id": "xb:validUntil",
+      "@type": "xsd:dateTime"
+    },
+    "verifiedAt": {
+      "@id": "xb:verifiedAt",
+      "@type": "xsd:dateTime"
+    },
+    "visibilityScope": {
+      "@id": "xb:visibilityScope",
+      "@type": "@vocab"
+    },
+    "visitCaregiver": {
+      "@id": "xb:visitCaregiver",
+      "@type": "@id"
+    },
+    "visitEndedAt": {
+      "@id": "xb:visitEndedAt",
+      "@type": "xsd:dateTime"
+    },
+    "visitStartedAt": {
+      "@id": "xb:visitStartedAt",
+      "@type": "xsd:dateTime"
+    },
+    "visitSubject": {
+      "@id": "xb:visitSubject",
+      "@type": "@id"
+    },
+    "visitVerified": {
+      "@id": "xb:visitVerified",
+      "@type": "xsd:boolean"
+    },
+    "workspaceOf": {
+      "@id": "xb:workspaceOf",
+      "@type": "@id"
+    },
+    "woundDepthCm": {
+      "@id": "xb:woundDepthCm",
+      "@type": "xsd:decimal"
+    },
+    "woundLengthCm": {
+      "@id": "xb:woundLengthCm",
+      "@type": "xsd:decimal"
+    },
+    "woundStaging": "xb:woundStaging",
+    "woundWidthCm": {
+      "@id": "xb:woundWidthCm",
+      "@type": "xsd:decimal"
+    },
+    "zoneCeiling": {
+      "@id": "xb:zoneCeiling",
+      "@type": "@vocab"
+    }
   }
 }

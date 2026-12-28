@@ -1,0 +1,80 @@
+@prefix xb:  <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# ---------------------------------------------------------------------------
+# Gate -- credential (xb:Identity) and its subject.
+#
+# An identity proves exactly one durable subject and carries exactly one
+# DID in canonical form. This is the Identity-side counterpart of
+# shapes/scope-identity (Agent side). Erc8004Identity narrows this shape
+# with shapes/erc8004-binding.
+# ---------------------------------------------------------------------------
+
+xb:IdentityShape a sh:NodeShape ;
+    sh:targetClass xb:Identity ;
+    sh:name "Cryptographic identity" ;
+    sh:description "One subject, one DID, one DID class per credential." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:hasSubject ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:Subject ;
+        sh:nodeKind sh:IRI ;
+        sh:message "A credential proves exactly one durable subject." ;
+    ] ;
+    sh:property [
+        sh:path xb:identityDid ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^did:integrity:(agent:[a-z2-7]{26}|[0-9a-f]{64})$" ;
+        sh:message "A credential carries exactly one canonical DID." ;
+    ] ;
+    sh:property [
+        sh:path xb:didClass ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:DidClass ;
+        sh:message "A credential states exactly one DID class (DidClassSubject or DidClassKey)." ;
+    ] ;
+    sh:property [
+        sh:path xb:keyAlgorithm ;
+        sh:maxCount 1 ; sh:datatype xsd:string ;
+        sh:message "Key algorithm is at most one string." ;
+    ] ;
+    sh:property [
+        sh:path xb:publicKeyFingerprint ;
+        sh:maxCount 1 ; sh:datatype xsd:string ;
+        sh:message "Public key fingerprint is at most one string." ;
+    ] ;
+    sh:property [
+        sh:path xb:validUntil ;
+        sh:maxCount 1 ; sh:datatype xsd:dateTime ;
+        sh:message "Credential expiry is at most one dateTime." ;
+    ] ;
+    sh:property [
+        sh:path xb:revokedAt ;
+        sh:maxCount 1 ; sh:datatype xsd:dateTime ;
+        sh:message "Credential revocation is at most one dateTime." ;
+    ] .
+
+xb:SubjectShape a sh:NodeShape ;
+    sh:targetClass xb:Subject ;
+    sh:name "Subject" ;
+    sh:description "A durable actor has at most one active identity and states its current DID at most once (exactly one is enforced on Agents by scope-identity)." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:activeIdentity ;
+        sh:maxCount 1 ;
+        sh:class xb:Identity ;
+        sh:nodeKind sh:IRI ;
+        sh:message "A subject has at most one active identity." ;
+    ] ;
+    sh:property [
+        sh:path xb:currentDid ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^did:integrity:(agent:[a-z2-7]{26}|[0-9a-f]{64})$" ;
+        sh:message "A subject's current DID, when stated, is canonical." ;
+    ] .

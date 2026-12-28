@@ -56,7 +56,7 @@ def test_receipt_anchored_requires_real_tx_hash():
     anchored = fx.receipt_graph()
     assert _ask(anchored, "receipt-anchored", receipt=URIRef(str(fx.XBI["receipt/r1"])))
 
-    pending = fx.receipt_graph(state=XB.Pending, tx_hash=None)
+    pending = fx.receipt_graph(state=XB.AnchorStatePending, tx_hash=None)
     assert not _ask(pending, "receipt-anchored", receipt=URIRef(str(fx.XBI["receipt/r1"])))
 
 

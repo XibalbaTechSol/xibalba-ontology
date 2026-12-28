@@ -36,8 +36,8 @@ xb:FleetMembershipShape a sh:NodeShape ;
     sh:property [
         sh:path xb:registrationState ;
         sh:minCount 1 ; sh:maxCount 1 ;
-        sh:in ( xb:Registered xb:PendingVerification xb:Expired ) ;
-        sh:message "Registration state must be Registered, PendingVerification, or Expired." ;
+        sh:in ( xb:RegistrationStateRegistered xb:RegistrationStatePendingVerification xb:RegistrationStateExpired ) ;
+        sh:message "Registration state must be RegistrationStateRegistered, RegistrationStatePendingVerification, or RegistrationStateExpired." ;
     ] ;
     sh:property [
         sh:path xb:enrolledAt ;

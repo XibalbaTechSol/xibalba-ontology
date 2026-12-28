@@ -1,0 +1,139 @@
+@prefix xb:  <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# ---------------------------------------------------------------------------
+# Gate -- clinical records (pca-os, FHIR-aligned).
+# Encounter itself is shapes/clinical-encounter; this file covers the
+# record types that hang off the chart. String enums mirror the pydantic
+# enums in pca-os ehr/models.py -- the models remain the field authority.
+# ---------------------------------------------------------------------------
+
+xb:ConditionShape a sh:NodeShape ;
+    sh:targetClass xb:Condition ;
+    sh:name "Condition" ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path xb:conditionSubject ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Patient ; sh:message "A condition names exactly one patient." ] ;
+    sh:property [ sh:path xb:conditionCode ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:message "A condition carries exactly one code (ICD-10)." ] ;
+    sh:property [ sh:path xb:conditionSeverity ; sh:maxCount 1 ; sh:in ( "primary" "secondary" "historical" ) ; sh:message "Severity is primary, secondary or historical." ] ;
+    sh:property [ sh:path xb:conditionStatus ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path xb:conditionDiagnosedBy ; sh:maxCount 1 ; sh:class xb:Practitioner ] .
+
+xb:ObservationShape a sh:NodeShape ;
+    sh:targetClass xb:Observation ;
+    sh:name "Observation" ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path xb:observationSubject ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Patient ] ;
+    sh:property [ sh:path xb:observationCode ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path xb:observationValueQuantity ; sh:maxCount 1 ; sh:datatype xsd:decimal ] ;
+    sh:property [ sh:path xb:observationValueString ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path xb:observationUnit ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path xb:effectiveAt ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path xb:observationPerformer ; sh:class xb:Practitioner ] .
+
+xb:WoundAssessmentShape a sh:NodeShape ;
+    sh:targetClass xb:WoundAssessment ;
+    sh:name "Wound assessment" ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path xb:woundStaging ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "stage_1" "stage_2" "stage_3" "stage_4" "unstageable" "deep_tissue_injury" ) ] ;
+    sh:property [ sh:path xb:anatomicLocation ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path xb:woundLengthCm ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path xb:woundWidthCm ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path xb:woundDepthCm ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ] .
+
+xb:MedicationRequestShape a sh:NodeShape ;
+    sh:targetClass xb:MedicationRequest ;
+    sh:name "Medication request" ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path xb:medicationSubject ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Patient ] ;
+    sh:property [ sh:path xb:medicationName ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path xb:medicationRoute ; sh:maxCount 1 ; sh:in ( "oral" "topical" "sublingual" "inhalation" "ophthalmic" "otic" "subcutaneous" ) ] ;
+    sh:property [ sh:path xb:medicationDosage ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path xb:medicationFrequency ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path xb:prescribedBy ; sh:maxCount 1 ; sh:class xb:Practitioner ] ;
+    sh:property [ sh:path xb:prescriberNpi ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path xb:medicationHighRisk ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
+    sh:property [ sh:path xb:medicationStart ; sh:maxCount 1 ; sh:datatype xsd:date ] ;
+    sh:property [ sh:path xb:medicationEnd ; sh:maxCount 1 ; sh:datatype xsd:date ] .
+
+xb:AllergyIntoleranceShape a sh:NodeShape ;
+    sh:targetClass xb:AllergyIntolerance ;
+    sh:name "Allergy intolerance" ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path xb:allergySubject ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Patient ] ;
+    sh:property [ sh:path xb:allergen ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path xb:allergySeverity ; sh:maxCount 1 ; sh:in ( "mild" "moderate" "severe_anaphylactic" ) ] ;
+    sh:property [ sh:path xb:allergyManifestation ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+
+xb:CarePlanShape a sh:NodeShape ;
+    sh:targetClass xb:CarePlan ;
+    sh:name "Care plan" ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path xb:carePlanSubject ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Patient ] ;
+    sh:property [ sh:path xb:carePlanStatus ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path xb:carePlanAuthor ; sh:maxCount 1 ; sh:class xb:Practitioner ] .
+
+xb:ClinicalNoteShape a sh:NodeShape ;
+    sh:targetClass xb:ClinicalNote ;
+    sh:name "Clinical note" ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path xb:noteSubject ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Patient ] ;
+    sh:property [ sh:path xb:noteAuthor ; sh:maxCount 1 ; sh:class xb:Practitioner ] ;
+    sh:property [ sh:path xb:noteEncounter ; sh:maxCount 1 ; sh:class xb:Encounter ] ;
+    sh:property [ sh:path xb:noteSubjective ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path xb:noteObjective ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path xb:noteAssessment ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path xb:notePlan ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path xb:noteLocked ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
+
+xb:ConsentShape a sh:NodeShape ;
+    sh:targetClass xb:Consent ;
+    sh:name "Consent" ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path xb:consentSubject ; sh:maxCount 1 ; sh:class xb:Patient ] ;
+    sh:property [ sh:path xb:consentStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:ConsentStatus ; sh:message "A consent states exactly one status." ] ;
+    sh:property [ sh:path xb:consentValidUntil ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path xb:consentGivenBy ; sh:maxCount 1 ; sh:class xb:Person ] .
+
+xb:AdvanceDirectiveShape a sh:NodeShape ;
+    sh:targetClass xb:AdvanceDirective ;
+    sh:name "Advance directive" ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path xb:directiveSubject ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Patient ] ;
+    sh:property [ sh:path xb:directiveType ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "full_code" "dnr" "dni" "polst_molst" "living_will" ) ] .
+
+xb:ServiceRequestShape a sh:NodeShape ;
+    sh:targetClass xb:ServiceRequest ;
+    sh:name "Service request" ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path xb:requestSubject ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Patient ] ;
+    sh:property [ sh:path xb:requestedService ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path xb:requestStatus ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+
+xb:EligibilityCheckShape a sh:NodeShape ;
+    sh:targetClass xb:EligibilityCheck ;
+    sh:name "Eligibility check" ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path xb:eligibilitySubject ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Patient ] ;
+    sh:property [ sh:path xb:payerProgram ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path xb:eligibilityResult ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path xb:checkedAt ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] .
+
+xb:ElectronicVisitVerificationShape a sh:NodeShape ;
+    sh:targetClass xb:ElectronicVisitVerification ;
+    sh:name "Electronic visit verification" ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path xb:visitSubject ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Patient ] ;
+    sh:property [ sh:path xb:visitCaregiver ; sh:maxCount 1 ; sh:class xb:Caregiver ] ;
+    sh:property [ sh:path xb:visitStartedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path xb:visitEndedAt ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path xb:visitVerified ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
+
+xb:ClinicalIncidentShape a sh:NodeShape ;
+    sh:targetClass xb:ClinicalIncident ;
+    sh:name "Clinical incident" ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path xb:incidentSubject ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Patient ] ;
+    sh:property [ sh:path xb:incidentType ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path xb:incidentOccurredAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path xb:incidentStateReportable ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .

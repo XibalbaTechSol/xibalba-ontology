@@ -41,7 +41,7 @@ def canonical_otel_graph() -> Graph:
 
 
 def test_version_is_bumped():
-    assert ontology_version() == "0.7.0"
+    assert ontology_version() == "0.8.0"
 
 
 def test_four_memory_types_and_thought_are_records():
@@ -104,12 +104,14 @@ def test_otel_span_is_not_an_execution_span():
     assert (XB.OtelSpan, RDFS.subClassOf, PROV.Activity) in graph
 
 
-def test_memory_document_is_deprecated_source_alias():
+def test_memory_document_was_removed_in_v08():
+    """v0.8 removed the deprecated alias class entirely (breaking cleanup)."""
     graph = load_graph()
-    from rdflib.namespace import OWL
+    from rdflib.namespace import OWL, RDF
 
-    assert (XB.MemoryDocument, OWL.equivalentClass, XB.MemorySource) in graph
-    assert (XB.MemoryDocument, OWL.deprecated, Literal(True)) in graph
+    assert (XB.MemoryDocument, RDF.type, OWL.Class) not in graph
+    assert (XB.MemorySource, RDF.type, OWL.Class) in graph
+    assert (XB.MemoryRecord, RDF.type, OWL.Class) in graph
 
 
 def test_memory_record_shape_accepts_canonical_record():
@@ -150,4 +152,7 @@ def test_context_exposes_the_unified_terms():
         "shareExpiresAt",
     ):
         assert term in context
-    assert context["tenantId"] == {"@id": "xb:withinTenant", "@type": "@id"}
+    # v0.8 removed xb:withinTenant (and the tenantId alias with it).
+    assert "tenantId" not in context
+    assert context["memberOf"] == {"@id": "xb:memberOf", "@type": "@id"}
+    assert context["currentDid"] == "xb:currentDid"

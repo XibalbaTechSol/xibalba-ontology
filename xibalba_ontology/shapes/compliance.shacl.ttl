@@ -1,0 +1,45 @@
+@prefix xb:  <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# ---------------------------------------------------------------------------
+# Gate -- compliance controls, mappings, findings, evidence reports.
+# ---------------------------------------------------------------------------
+
+xb:ControlShape a sh:NodeShape ;
+    sh:targetClass xb:Control ;
+    sh:name "Control" ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path xb:controlId ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path xb:controlFramework ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:ComplianceFramework ] ;
+    sh:property [ sh:path xb:controlTitle ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path xb:controlPack ; sh:maxCount 1 ; sh:class xb:PolicyPack ] .
+
+xb:ControlMappingShape a sh:NodeShape ;
+    sh:targetClass xb:ControlMapping ;
+    sh:name "Control mapping" ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path xb:mappingReasonCode ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path xb:mappingControl ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Control ] ;
+    sh:property [ sh:path xb:mappingIntentType ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path xb:mappingPack ; sh:maxCount 1 ; sh:class xb:PolicyPack ] ;
+    sh:property [ sh:path xb:mappingVersion ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+
+xb:ComplianceFindingShape a sh:NodeShape ;
+    sh:targetClass xb:ComplianceFinding ;
+    sh:name "Compliance finding" ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path xb:findingControl ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Control ] ;
+    sh:property [ sh:path xb:findingSubject ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path xb:findingStatus ; sh:maxCount 1 ; sh:class xb:FindingStatus ] ;
+    sh:property [ sh:path xb:findingReasonCode ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+
+xb:EvidenceReportShape a sh:NodeShape ;
+    sh:targetClass xb:EvidenceReport ;
+    sh:name "Evidence report" ;
+    sh:severity sh:Violation ;
+    sh:property [ sh:path xb:reportAgent ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:Agent ] ;
+    sh:property [ sh:path xb:reportFramework ; sh:minCount 1 ; sh:maxCount 1 ; sh:class xb:ComplianceFramework ] ;
+    sh:property [ sh:path xb:hasFinding ; sh:class xb:ComplianceFinding ] ;
+    sh:property [ sh:path xb:reportGeneratedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path xb:reportSignedBy ; sh:maxCount 1 ; sh:class xb:Identity ] .

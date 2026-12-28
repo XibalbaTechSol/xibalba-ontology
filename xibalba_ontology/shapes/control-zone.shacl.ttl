@@ -1,0 +1,41 @@
+@prefix xb:  <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# ---------------------------------------------------------------------------
+# Gate -- control zone.
+#
+# The named zones have fixed ceilings (green=execute, yellow=draft,
+# red=read) mirroring the oracle AIS zone table. An anonymous zone node
+# must still state exactly one ceiling; a named zone must state its own.
+# ---------------------------------------------------------------------------
+
+xb:ControlZoneShape a sh:NodeShape ;
+    sh:targetClass xb:ControlZone ;
+    sh:name "Control zone" ;
+    sh:description "Exactly one ceiling; named zones keep their fixed ceilings." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:zoneCeiling ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:ActionClass ;
+        sh:nodeKind sh:IRI ;
+        sh:message "A control zone states exactly one ceiling action class." ;
+    ] ;
+
+    sh:sparql [
+        sh:message "Named control zones have fixed ceilings: green=execute, yellow=draft, red=read." ;
+        sh:severity sh:Violation ;
+        sh:select """
+            PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+            SELECT $this ?value WHERE {
+                $this xb:zoneCeiling ?value .
+                FILTER (
+                    ( $this = xb:GreenZone && ?value != xb:Execute ) ||
+                    ( $this = xb:YellowZone && ?value != xb:Draft ) ||
+                    ( $this = xb:RedZone && ?value != xb:Read )
+                )
+            }
+        """ ;
+    ] .

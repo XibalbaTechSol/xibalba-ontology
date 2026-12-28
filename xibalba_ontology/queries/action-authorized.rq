@@ -2,17 +2,9 @@
 #
 # Placeholders: $proposal (IRI), $now (xsd:dateTime)
 #
-# Truth layer, not shape layer: the proposal can be perfectly well formed and
-# still be unauthorized, because authorization is a fact about the graph.
-#
-# Three independent ways to fail, all of which must pass at once:
-#   1. an unrevoked grant to the proposing agent,
-#   2. whose granted class rank covers the proposed class rank,
-#   3. that has not expired, in the same tenant the agent belongs to.
-#
-# $now is bound explicitly rather than using NOW(): a gate whose answer changes
-# with the query engine's clock is not reproducible, and a replayed proposal
-# must get the answer the gate would have given at the recorded time.
+# v0.8: tenancy comes from the agent's registered xb:FleetMembership (there
+# is no direct agent->tenant edge any more), and the grant's tenant must
+# equal that membership's tenant.
 
 PREFIX xb: <https://ontology.xibalba.solutions/ns#>
 
@@ -22,7 +14,10 @@ ASK {
 
     ?class xb:actionRank ?need .
 
-    ?agent xb:withinTenant ?tenant .
+    ?membership a xb:FleetMembership ;
+                xb:memberAgent ?agent ;
+                xb:memberOf ?tenant ;
+                xb:registrationState xb:RegistrationStateRegistered .
 
     ?grant a xb:AuthorityGrant ;
            xb:grantedTo ?agent ;

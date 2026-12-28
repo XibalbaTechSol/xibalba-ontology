@@ -5,7 +5,12 @@ from __future__ import annotations
 import pytest
 
 from xibalba_ontology import GuardrailViolation, guard
-from xibalba_ontology.adapters import authority_to_graph, proposal_to_graph, proposal_uri
+from xibalba_ontology.adapters import (
+    authority_to_graph,
+    membership_to_graph,
+    proposal_to_graph,
+    proposal_uri,
+)
 from xibalba_ontology.namespaces import XB
 
 from . import fixtures as fx
@@ -135,6 +140,11 @@ def test_guard_end_to_end_from_adapters():
         }
     )
     for triple in grant:
+        graph.add(triple)
+    # v0.8 action-authorized requires a registered FleetMembership (tenancy).
+    for triple in membership_to_graph(
+        [{"did": fx.DID, "display_name": "hermes"}], tenant=fx.TENANT, surface="local"
+    ):
         graph.add(triple)
     from rdflib.namespace import RDF
 

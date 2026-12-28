@@ -164,7 +164,7 @@ def test_authority_adapter_conforms():
     assert result.conforms, result.messages()
 
 
-def test_membership_emits_runs_on_and_deployment_scope():
+def test_membership_emits_instance_placement():
     from rdflib import URIRef
 
     from xibalba_ontology.namespaces import XB
@@ -182,10 +182,13 @@ def test_membership_emits_runs_on_and_deployment_scope():
         surface="shield",
     )
     agent = URIRef(DID)
-    hosts = list(graph.objects(agent, XB.runsOn))
+    # v0.8: placement lives on the AgentInstance, not the durable agent.
+    instances = list(graph.subjects(XB.instanceOf, agent))
+    assert len(instances) == 1
+    hosts = list(graph.objects(instances[0], XB.runsOn))
     assert len(hosts) == 1
     assert (hosts[0], XB.hostName, None) in graph
-    assert list(graph.objects(agent, XB.deploymentScope)) == [XB.DedicatedLocal]
+    assert list(graph.objects(instances[0], XB.deploymentScope)) == [XB.DedicatedLocal]
     assert validate(graph, "fleet-projection").conforms
 
 
@@ -237,7 +240,7 @@ def test_account_fleet_query_scopes_agents_to_one_tenant():
     assert str(mine[OTHER].scope).endswith("#DedicatedLocal")
     assert str(mine[OTHER].hostName) == "xibalba-workstation"
     assert str(mine[DID].scope).endswith("#SharedCloud")
-    assert str(mine[DID].state).endswith("#Registered")
+    assert str(mine[DID].state).endswith("#RegistrationStateRegistered")
 
     hers = fleet("rachel-clinic")
     # Shared cloud serves her endpoint too; this PC's dedicated local does not.

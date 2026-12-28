@@ -10,9 +10,16 @@
 # that already solved actors, lineage, taxonomies, policy, and commerce.
 # ---------------------------------------------------------------------------
 
+# This file is a manifest: owl:imports declares the dependency for OWL
+# tooling. xibalba_ontology.load_graph() parses only the local xb: modules
+# and does NOT fetch these IRIs at runtime (schema.org alone is far too
+# large to vendor or fetch per-process). Entailment over external
+# superclasses happens only when a consumer loads them separately.
+
 <https://ontology.xibalba.solutions/imports> a owl:Ontology ;
     dcterms:title "Integrity Protocol ontology imports" ;
-    dcterms:description "Manifest of reused vocabularies. Loaded in full by xibalba_ontology.load_graph()." ;
+    dcterms:description "Manifest of reused vocabularies (declared, not fetched at runtime by load_graph)." ;
+    owl:versionInfo "0.8.0" ;
     owl:imports
         <http://xmlns.com/foaf/0.1/> ,
         <http://www.w3.org/ns/prov#> ,

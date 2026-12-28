@@ -1,0 +1,35 @@
+@prefix xb:  <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# ---------------------------------------------------------------------------
+# Gate -- memory source (raw material).
+# A source is evidence, not a claim: axes belong to MemoryRecord
+# (shapes/memory-record), not here.
+# ---------------------------------------------------------------------------
+
+xb:MemorySourceShape a sh:NodeShape ;
+    sh:targetClass xb:MemorySource ;
+    sh:name "Memory source" ;
+    sh:description "Raw source material: at most one content hash, namespace and owning tenant." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:contentHash ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^[0-9a-f]{64}$" ;
+        sh:message "Source content hash, when stated, is a sha256 hex digest." ;
+    ] ;
+    sh:property [
+        sh:path xb:inNamespace ;
+        sh:maxCount 1 ;
+        sh:class xb:MemoryNamespace ;
+        sh:message "A source belongs to at most one namespace." ;
+    ] ;
+    sh:property [
+        sh:path xb:ownedBy ;
+        sh:maxCount 1 ;
+        sh:class xb:Tenant ;
+        sh:message "A source is owned by at most one tenant." ;
+    ] .

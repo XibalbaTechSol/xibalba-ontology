@@ -3,26 +3,28 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 # ---------------------------------------------------------------------------
-# Gate 1 -- agent registration.
+# Gate 1 -- agent registration (v0.8).
 #
-# The single constraint that makes fleet parity provable: exactly one DID per
-# agent, in the canonical form. Two DIDs for one actor is how the four surfaces
-# drifted apart in the first place.
+# The single constraint that makes fleet parity provable: exactly one current
+# DID per agent, in canonical form. Tenancy is NOT asserted here any more:
+# an agent's tenants are its FleetMembership nodes (shapes/fleet-projection),
+# checked by the agent-registered precondition. xb:did/xb:withinTenant were
+# removed in v0.8.
 # ---------------------------------------------------------------------------
 
 xb:AgentRegistrationShape a sh:NodeShape ;
     sh:targetClass xb:Agent ;
     sh:name "Agent registration" ;
-    sh:description "An agent has one canonical DID, a display name, and belongs to exactly one tenant." ;
+    sh:description "An agent has one current DID, a display name, and at most one active identity record." ;
     sh:severity sh:Violation ;
 
     sh:property [
-        sh:path xb:did ;
+        sh:path xb:currentDid ;
         sh:minCount 1 ;
         sh:maxCount 1 ;
         sh:datatype xsd:string ;
         sh:pattern "^did:integrity:(agent:[a-z2-7]{26}|[0-9a-f]{64})$" ;
-        sh:message "Agent must carry exactly one DID: did:integrity:agent:<26 base32> (subject) or did:integrity:<64 lowercase hex> (legacy key)." ;
+        sh:message "Agent must carry exactly one current DID: did:integrity:agent:<26 base32> (subject) or did:integrity:<64 lowercase hex> (legacy key)." ;
     ] ;
 
     sh:property [
@@ -36,12 +38,10 @@ xb:AgentRegistrationShape a sh:NodeShape ;
     ] ;
 
     sh:property [
-        sh:path xb:withinTenant ;
-        sh:minCount 1 ;
+        sh:path xb:didClass ;
         sh:maxCount 1 ;
-        sh:class xb:Tenant ;
-        sh:nodeKind sh:IRI ;
-        sh:message "Agent must belong to exactly one tenant, typed xb:Tenant." ;
+        sh:class xb:DidClass ;
+        sh:message "An agent may mirror its DID class at most once (canonical home: the Identity)." ;
     ] ;
 
     sh:property [
@@ -49,4 +49,11 @@ xb:AgentRegistrationShape a sh:NodeShape ;
         sh:maxCount 1 ;
         sh:class xb:Identity ;
         sh:message "An agent carries at most one cryptographic identity record." ;
+    ] ;
+
+    sh:property [
+        sh:path xb:activeIdentity ;
+        sh:maxCount 1 ;
+        sh:class xb:Identity ;
+        sh:message "An agent has at most one active identity (scope-identity requires exactly one when validated)." ;
     ] .

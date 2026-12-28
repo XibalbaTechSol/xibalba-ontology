@@ -29,9 +29,11 @@ def test_agent_registration_rejects_malformed_did():
     assert any("DID" in m for m in result.messages())
 
 
-def test_agent_registration_rejects_missing_tenant():
+def test_agent_registration_does_not_require_tenant_edge():
+    """v0.8: tenancy is FleetMembership, not an agent property; registration
+    validates the agent alone (agent-registered precondition checks membership)."""
     result = validate(fx.agent_graph(with_tenant=False), "agent-registration")
-    assert not result.conforms
+    assert result.conforms, result.messages()
 
 
 def test_span_accepts_valid():
@@ -63,7 +65,7 @@ def test_receipt_rejects_anchored_without_tx_hash():
 
 
 def test_receipt_accepts_pending_without_tx_hash():
-    result = validate(fx.receipt_graph(state=XB.Pending, tx_hash=None), "receipt")
+    result = validate(fx.receipt_graph(state=XB.AnchorStatePending, tx_hash=None), "receipt")
     assert result.conforms, result.messages()
 
 
@@ -165,8 +167,10 @@ def test_clinical_rejects_encounter_without_policy_pack():
 
 
 def test_raise_on_fail_gives_machine_readable_reasons():
+    graph = fx.new_graph()
+    fx.add_agent(graph, did="did:integrity:not-hex")
     with pytest.raises(GuardrailViolation) as excinfo:
-        validate(fx.agent_graph(with_tenant=False), "agent-registration", raise_on_fail=True)
+        validate(graph, "agent-registration", raise_on_fail=True)
     envelope = excinfo.value.to_dict()
     assert envelope["conforms"] is False
     assert envelope["reasons"][0]["shape"] == "agent-registration"

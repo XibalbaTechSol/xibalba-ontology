@@ -86,6 +86,23 @@ xb:Erc8004BindingShape a sh:NodeShape ;
         sh:message "Verification time is at most one dateTime." ;
     ] ;
 
+    # The (registry, chainId, tokenId) composite key (owl:hasKey in the
+    # TBox): the same passport cannot be bound twice in one graph.
+    sh:sparql [
+        sh:message "Duplicate ERC-8004 passport: this (registry, chain, token) is bound more than once." ;
+        sh:severity sh:Violation ;
+        sh:select """
+            PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+            SELECT $this ?value WHERE {
+                $this xb:erc8004Registry ?r ; xb:chainId ?c ; xb:erc8004TokenId ?t .
+                ?other a xb:Erc8004Identity ;
+                       xb:erc8004Registry ?r ; xb:chainId ?c ; xb:erc8004TokenId ?t .
+                FILTER ( ?other != $this )
+                BIND ( ?other AS ?value )
+            }
+        """ ;
+    ] ;
+
     sh:sparql [
         sh:message "A verified passport states when it was verified." ;
         sh:severity sh:Violation ;

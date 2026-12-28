@@ -1,0 +1,48 @@
+@prefix xb:  <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# ---------------------------------------------------------------------------
+# Gate -- BCC policy pack.
+#
+# Projects integrity-core packs/{base,bcc,hipaa}/pack.yaml onto the graph.
+# The pack FILE remains authoritative for execution; this shape is the
+# graph projection's well-formedness gate, used when packs are merged into
+# a data graph for guard()/evidence queries. Not closed: pack.yaml fields
+# evolve and must not fail unrelated projections.
+# ---------------------------------------------------------------------------
+
+xb:PolicyPackShape a sh:NodeShape ;
+    sh:targetClass xb:PolicyPack ;
+    sh:name "Policy pack" ;
+    sh:description "One pack name and version; kernel range, decision contract and entrypoint singular when stated." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:packName ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^[a-z][a-z0-9-]*$" ;
+        sh:message "A policy pack names its pack directory (base, bcc, hipaa)." ;
+    ] ;
+    sh:property [
+        sh:path xb:packVersion ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "A policy pack states its version." ;
+    ] ;
+    sh:property [
+        sh:path xb:packKernelRange ;
+        sh:maxCount 1 ; sh:datatype xsd:string ;
+        sh:message "Kernel range is singular when stated." ;
+    ] ;
+    sh:property [
+        sh:path xb:packDecisionContract ;
+        sh:maxCount 1 ; sh:datatype xsd:string ;
+        sh:message "Decision contract is singular when stated." ;
+    ] ;
+    sh:property [
+        sh:path xb:packEntrypoint ;
+        sh:maxCount 1 ; sh:datatype xsd:string ;
+        sh:message "Entrypoint is singular when stated." ;
+    ] .

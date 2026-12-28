@@ -30,7 +30,7 @@
 <https://ontology.xibalba.solutions/memory> a owl:Ontology ;
     dcterms:title "Integrity Protocol Memory Ontology" ;
     dcterms:description "Durable agent memory: records, sources, the four MongoDB-aligned memory types, epistemic warrant, lifecycle, containment, and bitemporal validity." ;
-    owl:versionInfo "0.7.0" ;
+    owl:versionInfo "0.8.0" ;
     owl:imports <https://ontology.xibalba.solutions/imports> .
 
 # ---------------------------------------------------------------------------
@@ -49,13 +49,8 @@ xb:MemoryRecord a owl:Class ;
     rdfs:comment "A durable, provenance-bearing unit of knowledge extracted from agent activity. Every record is typed by exactly one memory shape (semantic, episodic, procedural, taxonomic, or thought) and carries exactly one epistemic class, lifecycle status, and visibility scope." ;
     vs:term_status "testing" .
 
-# The v0.3 class meant 'a single stored memory' while its name said document.
-# It is now the raw source; records are xb:MemoryRecord.
-xb:MemoryDocument a owl:Class ;
-    owl:equivalentClass xb:MemorySource ;
-    owl:deprecated true ;
-    rdfs:label "Memory document (deprecated)" ;
-    rdfs:comment "Deprecated alias for xb:MemorySource. It never meant an extracted memory; use xb:MemoryRecord for that." .
+# xb:MemoryDocument was removed in v0.8. Raw material is xb:MemorySource;
+# extracted knowledge is xb:MemoryRecord.
 
 # ---------------------------------------------------------------------------
 # Memory types (axis A) -- aligned with the MongoDB agent-memory architecture

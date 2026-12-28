@@ -48,7 +48,9 @@ for the zero-collapse invariant) or ODRL policies. If a rule is authored in
 SWRL, treat it as a requirement that still needs a SHACL translation before it
 guards anything.
 
-Example — an equity-risk boundary for a trading consumer:
+Example — an equity-risk boundary for a trading consumer (implemented in
+v0.8 as `xb:riskFraction` in `ontology/trading.ttl` with
+`shapes/trade-order.shacl.ttl` and the `order-risk-within-limit` ASK):
 
 ```turtle
 sh:sparql [
@@ -90,7 +92,7 @@ subclasses rather than replacements:
 | Tool execution | `xb:Span` | `⊑ prov:Activity`, carries signature + intent hash |
 | Evidence, state anchor | `xb:Receipt` | `⊑ prov:Entity`, anchored or explicitly pending |
 | Tenant, org boundary | `xb:Tenant` | `⊑ foaf:Organization` |
-| "Sovereign identity" | `xb:Identity` + `xb:did` | one functional DID per agent; avoids a parallel identity schema |
+| "Sovereign identity" | `xb:Identity` + `xb:currentDid`/`xb:identityDid` | one functional DID per agent; avoids a parallel identity schema |
 | Policy pack | `xb:PolicyPack` | `⊑ odrl:Policy` |
 
 ## Ordering rule
@@ -110,6 +112,11 @@ orchestrator (`xibalba_ontology/gate.py`):
 | `shapes/authority-grant.shacl.ttl` | shape | expiry mandatory, one tenant, cannot expire before it begins |
 | `queries/action-authorized.rq` | truth | unrevoked, in-window grant in the agent's tenant covering the class rank |
 | `queries/zone-permits-action.rq` | truth | oracle control zone ceiling `(green=execute, yellow=draft, red=read)` covers the rank |
+| `queries/consent-active.rq` | truth | encounter consent basis is granted and unexpired at `$now` |
+| `queries/bundle-active.rq` | truth | immunity bundle is signed and unexpired at `$now` |
+| `queries/order-risk-within-limit.rq` | truth | `xb:riskFraction` within `[0, 0.05]` |
+| `queries/control-mapped.rq` | truth | finding resolves to a control in a framework |
+| `queries/memory-readable.rq` | truth | visibility ladder + unexpired share at `$now` |
 
 Semantics that are easy to get wrong, stated once here:
 

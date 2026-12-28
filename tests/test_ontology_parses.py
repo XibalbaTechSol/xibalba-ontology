@@ -65,9 +65,12 @@ def test_every_predicate_is_declared_or_imported():
 
 
 def test_identity_is_functional_and_only_once():
+    """v0.8: xb:did is gone; currentDid/identityDid carry the functional slot."""
     graph = load_graph()
-    assert (XB.did, RDF.type, OWL.FunctionalProperty) in graph
-    assert (XB.did, RDFS.domain, XB.Agent) in graph
+    assert (XB.currentDid, RDF.type, OWL.FunctionalProperty) in graph
+    assert (XB.currentDid, RDFS.domain, XB.Agent) in graph
+    assert (XB.identityDid, RDF.type, OWL.FunctionalProperty) in graph
+    assert (XB.did, RDF.type, OWL.DatatypeProperty) not in graph
 
 
 def test_software_and_human_agents_are_disjoint():

@@ -1,0 +1,27 @@
+@prefix xb:  <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# ---------------------------------------------------------------------------
+# Gate -- host (endpoint machine).
+# A host is not an agent and carries no DID of its own.
+# ---------------------------------------------------------------------------
+
+xb:HostShape a sh:NodeShape ;
+    sh:targetClass xb:Host ;
+    sh:name "Host" ;
+    sh:description "An endpoint machine with exactly one host name and no DID." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:hostName ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:minLength 1 ;
+        sh:message "A host carries exactly one host name." ;
+    ] ;
+    sh:property [
+        sh:path xb:currentDid ;
+        sh:maxCount 0 ;
+        sh:message "A host is not an agent and carries no DID." ;
+    ] .

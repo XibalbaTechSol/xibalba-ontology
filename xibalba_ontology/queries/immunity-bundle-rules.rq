@@ -1,0 +1,17 @@
+# SELECT -- the rules published in one immunity bundle.
+# Placeholder: $bundle (IRI)
+
+PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+
+SELECT ?rule ?ruleId ?behavior ?severity ?confidence ?action ?reporterCount
+WHERE {
+    $bundle xb:hasBundleRule ?rule .
+    ?rule xb:ruleId ?ruleId ;
+          xb:ruleSeverity ?severity ;
+          xb:ruleConfidence ?confidence ;
+          xb:ruleAction ?action ;
+          xb:ruleProvenance ?provenance .
+    OPTIONAL { ?rule xb:ruleMatchBehaviorClass ?behavior }
+    OPTIONAL { ?provenance xb:provenanceReporterCount ?reporterCount }
+}
+ORDER BY ASC(?ruleId)

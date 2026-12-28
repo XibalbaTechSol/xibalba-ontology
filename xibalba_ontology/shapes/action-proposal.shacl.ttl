@@ -83,6 +83,20 @@ xb:ActionProposalShape a sh:NodeShape ;
         sh:message "Human-approval flag is at most one boolean." ;
     ] ;
 
+    # xb:Order subclasses ActionProposal (trading.ttl): its trading fields
+    # are permitted predicates here so the closed shape stays closed for
+    # plain proposals while orders validate against both shapes.
+    sh:property [ sh:path xb:orderInstrument ; sh:maxCount 1 ; sh:class xb:Instrument ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path xb:orderSide ; sh:maxCount 1 ; sh:class xb:OrderSide ] ;
+    sh:property [ sh:path xb:orderPortfolio ; sh:maxCount 1 ; sh:class xb:Portfolio ] ;
+    sh:property [ sh:path xb:orderStatus ; sh:maxCount 1 ; sh:class xb:OrderStatus ] ;
+    sh:property [ sh:path xb:orderQuantity ; sh:maxCount 1 ; sh:datatype xsd:decimal ] ;
+    sh:property [ sh:path xb:orderPrice ; sh:maxCount 1 ; sh:datatype xsd:decimal ] ;
+    sh:property [ sh:path xb:notionalValue ; sh:maxCount 1 ; sh:datatype xsd:decimal ] ;
+    sh:property [ sh:path xb:riskFraction ; sh:maxCount 1 ; sh:datatype xsd:decimal ] ;
+    sh:property [ sh:path xb:stopLossPct ; sh:maxCount 1 ; sh:datatype xsd:decimal ] ;
+    sh:property [ sh:path xb:takeProfitPct ; sh:maxCount 1 ; sh:datatype xsd:decimal ] ;
+
     sh:property [
         sh:path xb:governedBy ;
         sh:maxCount 1 ;

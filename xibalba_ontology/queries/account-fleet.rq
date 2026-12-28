@@ -3,20 +3,9 @@
 # Placeholder: $tenant (IRI, e.g. https://ontology.xibalba.solutions/instances#tenant/<tenant_id>)
 #
 # "Agents associated with my account" = agents holding an xb:FleetMembership
-# in the signed-in account's tenant. A shared agent (xb:SharedCloud, e.g.
-# shield.cloud) holds one membership per tenant it serves, so it correctly
-# appears in every served tenant's fleet; a dedicated local enforcer
-# (xb:DedicatedLocal) appears only under its endpoint's tenant, with its
-# xb:runsOn host. Registration state is returned, never filtered away here:
-# a PendingVerification membership must display as pending, not as active --
-# and an agent with no membership in this tenant does not appear at all,
-# however many other surfaces list it.
-#
-# xb:assertedBy is returned so the UI can say WHY an agent is listed
-# (local key custody, oracle registration, shield enrollment, cortex usage,
-# userapi ownership) instead of presenting one undifferentiated roster.
-# xb:synthetic marks demo personas; a view that hides them filters on it, the
-# projection itself never drops the fact.
+# in the signed-in account's tenant. v0.8: the DID comes from xb:currentDid,
+# falling back to the active credential's xb:identityDid. Registration state
+# is returned, never filtered away here.
 
 PREFIX xb: <https://ontology.xibalba.solutions/ns#>
 
@@ -28,15 +17,29 @@ WHERE {
                 xb:memberOf $tenant ;
                 xb:registrationState ?state ;
                 xb:assertedBy ?assertedBy .
-    ?agent xb:did ?did .
-    OPTIONAL { ?agent xb:didClass ?didClass }
+    OPTIONAL { ?agent xb:currentDid ?currentDid }
+    OPTIONAL {
+        ?agent xb:activeIdentity ?identity .
+        OPTIONAL { ?identity xb:identityDid ?identityDid }
+        OPTIONAL { ?identity xb:didClass ?identityClass }
+    }
+    OPTIONAL { ?agent xb:didClass ?agentClass }
+    BIND ( COALESCE ( ?currentDid, ?identityDid ) AS ?did )
+    BIND ( COALESCE ( ?agentClass, ?identityClass ) AS ?didClass )
+    FILTER ( BOUND ( ?did ) )
     OPTIONAL { ?agent xb:displayName ?displayName }
     OPTIONAL { ?agent xb:handle ?handle }
     OPTIONAL {
-        ?agent xb:runsOn ?host .
-        OPTIONAL { ?host xb:hostName ?hostName }
+        ?instance xb:instanceOf ?agent .
+        OPTIONAL {
+            ?instance xb:runsOn ?host .
+            OPTIONAL { ?host xb:hostName ?hostName }
+        }
+        OPTIONAL { ?instance xb:deploymentScope ?instanceScope }
     }
-    OPTIONAL { ?agent xb:deploymentScope ?scope }
+    OPTIONAL { ?agent xb:runsOn ?host }
+    OPTIONAL { ?agent xb:deploymentScope ?agentScope }
+    BIND ( COALESCE ( ?agentScope, ?instanceScope ) AS ?scope )
     OPTIONAL { ?agent xb:harness ?harness }
     OPTIONAL { ?agent xb:agentRole ?role }
     OPTIONAL { ?agent xb:synthetic ?synthetic }

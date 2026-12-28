@@ -1,0 +1,78 @@
+@prefix xb:  <https://ontology.xibalba.solutions/ns#> .
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# ---------------------------------------------------------------------------
+# Gate -- agent activity structure: Session -> Run -> (Turn | OtelSpan).
+# Shapes/otel-span covers the span leaves; this covers the containers.
+# ---------------------------------------------------------------------------
+
+xb:AgentSessionShape a sh:NodeShape ;
+    sh:targetClass xb:AgentSession ;
+    sh:name "Agent session" ;
+    sh:description "A conversation thread contains at least one run." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:hasRun ;
+        sh:minCount 1 ;
+        sh:class xb:AgentRun ;
+        sh:message "A session contains at least one run." ;
+    ] ;
+    sh:property [
+        sh:path xb:hostedOn ;
+        sh:maxCount 1 ;
+        sh:class xb:AgentInstance ;
+        sh:message "A session is hosted on at most one instance." ;
+    ] .
+
+xb:AgentRunShape a sh:NodeShape ;
+    sh:targetClass xb:AgentRun ;
+    sh:name "Agent run" ;
+    sh:description "One execution turn within a session contains at least one step." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:hasStep ;
+        sh:minCount 1 ;
+        sh:class xb:OtelSpan ;
+        sh:message "A run contains at least one recorded step." ;
+    ] ;
+    sh:property [
+        sh:path xb:inSession ;
+        sh:maxCount 1 ;
+        sh:class xb:AgentSession ;
+        sh:message "A run belongs to at most one session." ;
+    ] .
+
+xb:TurnShape a sh:NodeShape ;
+    sh:targetClass xb:Turn ;
+    sh:name "Turn" ;
+    sh:description "One conversational turn: index, role, and session are singular." ;
+    sh:severity sh:Violation ;
+
+    sh:property [
+        sh:path xb:turnIndex ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:nonNegativeInteger ;
+        sh:message "A turn records exactly one index." ;
+    ] ;
+    sh:property [
+        sh:path xb:turnRole ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:in ( "user" "assistant" "tool" "system" ) ;
+        sh:message "Turn role follows OTel GenAI conventions." ;
+    ] ;
+    sh:property [
+        sh:path xb:inSession ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class xb:AgentSession ;
+        sh:message "A turn belongs to exactly one session." ;
+    ] ;
+    sh:property [
+        sh:path xb:parentTurn ;
+        sh:maxCount 1 ;
+        sh:class xb:Turn ;
+        sh:message "A turn has at most one parent turn." ;
+    ] .

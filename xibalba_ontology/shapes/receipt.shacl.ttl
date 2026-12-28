@@ -45,8 +45,8 @@ xb:ReceiptShape a sh:NodeShape ;
         sh:path xb:anchorState ;
         sh:minCount 1 ;
         sh:maxCount 1 ;
-        sh:in ( xb:Anchored xb:Pending xb:Failed ) ;
-        sh:message "Anchor state must be one of Anchored, Pending, Failed." ;
+        sh:in ( xb:AnchorStateAnchored xb:AnchorStatePending xb:AnchorStateFailed ) ;
+        sh:message "Anchor state must be one of AnchorStateAnchored, AnchorStatePending, AnchorStateFailed." ;
     ] ;
 
     # Anchored implies a transaction hash; absence is a violation, not a default.
@@ -56,7 +56,7 @@ xb:ReceiptShape a sh:NodeShape ;
         sh:select """
             PREFIX xb: <https://ontology.xibalba.solutions/ns#>
             SELECT $this ?value WHERE {
-                $this xb:anchorState xb:Anchored .
+                $this xb:anchorState xb:AnchorStateAnchored .
                 OPTIONAL { $this xb:anchorTxHash ?value }
                 FILTER ( !BOUND(?value) || !REGEX(STR(?value), "^0x[0-9a-f]{64}$") )
             }

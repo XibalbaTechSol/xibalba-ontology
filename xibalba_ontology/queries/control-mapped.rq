@@ -1,0 +1,11 @@
+# ASK -- is this finding mapped to a control in a framework?
+#
+# Placeholder: $finding (IRI)
+
+PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+
+ASK {
+    $finding xb:findingControl ?control .
+    ?control xb:controlId ?controlId ;
+             xb:controlFramework ?framework .
+}

@@ -1,0 +1,150 @@
+@prefix xb:     <https://ontology.xibalba.solutions/ns#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+# ---------------------------------------------------------------------------
+# Integrity Protocol Trading Ontology (quant profile)
+#
+# An order IS an action proposal: it subclasses xb:ActionProposal so the
+# PreToolUse gate (shape + authority + zone) applies unchanged before any
+# capital moves. The 5% equity risk boundary from docs/guardrails.md is
+# xb:riskFraction, enforced by shapes/trade-order.shacl.ttl. Proposing is
+# not executing; execution is a xb:Trade.
+# ---------------------------------------------------------------------------
+
+<https://ontology.xibalba.solutions/trading> a owl:Ontology ;
+    dcterms:title "Integrity Protocol Trading Ontology" ;
+    dcterms:description "Quant trading: portfolios, instruments, orders (action proposals), positions and trades, with the 5% risk boundary." ;
+    owl:versionInfo "0.8.0" ;
+    owl:imports <https://ontology.xibalba.solutions/imports> ,
+        <https://ontology.xibalba.solutions/integrity-core> .
+
+xb:Portfolio a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Portfolio" ;
+    rdfs:comment "An account/portfolio an agent trades (paper or live). Equity is the base for xb:riskFraction." .
+
+xb:portfolioOwner a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Portfolio ;
+    rdfs:range xb:Agent ;
+    rdfs:label "portfolio owner" .
+
+xb:equityBase a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Portfolio ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "equity base" ;
+    rdfs:comment "Current account equity in portfolio currency; the denominator of xb:riskFraction." .
+
+xb:portfolioCurrency a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Portfolio ; rdfs:range xsd:string ; rdfs:label "portfolio currency" .
+
+xb:Instrument a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Instrument" .
+
+xb:instrumentSymbol a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Instrument ;
+    rdfs:range xsd:string ;
+    rdfs:label "instrument symbol" ;
+    rdfs:comment "Trading symbol/pair as on the venue (e.g. BTC/USD)." .
+
+xb:instrumentVenue a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Instrument ; rdfs:range xsd:string ; rdfs:label "instrument venue" .
+
+xb:assetClass a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Instrument ; rdfs:range xsd:string ; rdfs:label "asset class" .
+
+xb:Order a owl:Class ;
+    rdfs:subClassOf xb:ActionProposal ;
+    rdfs:label "Order" ;
+    rdfs:comment "A trade order as a PreToolUse proposal: one agent, one action class, one target instrument, one intent hash. The action-proposal shape applies." .
+
+xb:orderInstrument a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Order ;
+    rdfs:range xb:Instrument ;
+    rdfs:label "order instrument" .
+
+xb:OrderSide a owl:Class ; rdfs:label "Order side" .
+xb:orderSide a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Order ; rdfs:range xb:OrderSide ; rdfs:label "order side" .
+xb:OrderSideBuy a owl:NamedIndividual, xb:OrderSide ; rdfs:label "buy" .
+xb:OrderSideSell a owl:NamedIndividual, xb:OrderSide ; rdfs:label "sell" .
+
+xb:OrderStatus a owl:Class ; rdfs:label "Order status" .
+xb:orderStatus a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Order ; rdfs:range xb:OrderStatus ; rdfs:label "order status" .
+xb:OrderStatusPending a owl:NamedIndividual, xb:OrderStatus ; rdfs:label "pending" .
+xb:OrderStatusFilled a owl:NamedIndividual, xb:OrderStatus ; rdfs:label "filled" .
+xb:OrderStatusCancelled a owl:NamedIndividual, xb:OrderStatus ; rdfs:label "cancelled" .
+xb:OrderStatusRejected a owl:NamedIndividual, xb:OrderStatus ; rdfs:label "rejected" .
+
+xb:orderPortfolio a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Order ;
+    rdfs:range xb:Portfolio ;
+    rdfs:label "order portfolio" .
+
+xb:orderQuantity a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Order ; rdfs:range xsd:decimal ; rdfs:label "order quantity" .
+
+xb:orderPrice a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Order ; rdfs:range xsd:decimal ; rdfs:label "order price" .
+
+xb:notionalValue a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( xb:Order xb:Position xb:Trade ) ] ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "notional value" ;
+    rdfs:comment "quantity * price in portfolio currency (quant paper loop `cycle_notional`)." .
+
+xb:riskFraction a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Order ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "risk fraction" ;
+    rdfs:comment "Capital at risk as a fraction of portfolio equity. The guardrail boundary is 0.05 (5% per trade); enforced by shape and by the order-risk-within-limit ASK." .
+
+xb:stopLossPct a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Order ; rdfs:range xsd:decimal ; rdfs:label "stop loss pct" ;
+    rdfs:comment "Stop-loss distance in percent (quant config stop_loss_pct)." .
+
+xb:takeProfitPct a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Order ; rdfs:range xsd:decimal ; rdfs:label "take profit pct" .
+
+xb:Position a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Position" ;
+    rdfs:comment "An open position in one portfolio/instrument." .
+
+xb:positionPortfolio a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Position ; rdfs:range xb:Portfolio ; rdfs:label "position portfolio" .
+
+xb:positionInstrument a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Position ; rdfs:range xb:Instrument ; rdfs:label "position instrument" .
+
+xb:positionQuantity a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Position ; rdfs:range xsd:decimal ; rdfs:label "position quantity" .
+
+xb:unrealizedPnl a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Position ; rdfs:range xsd:decimal ; rdfs:label "unrealized pnl" .
+
+xb:Trade a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Trade" ;
+    rdfs:comment "An executed fill against an order. Execution is lineage (prov), never authorization." .
+
+xb:tradeOrder a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Trade ; rdfs:range xb:Order ; rdfs:label "trade order" .
+
+xb:tradePrice a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Trade ; rdfs:range xsd:decimal ; rdfs:label "trade price" .
+
+xb:tradeQuantity a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Trade ; rdfs:range xsd:decimal ; rdfs:label "trade quantity" .
+
+xb:realizedPnl a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Trade ; rdfs:range xsd:decimal ; rdfs:label "realized pnl" .
+
+xb:executedAt a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain xb:Trade ; rdfs:range xsd:dateTime ; rdfs:label "executed at" .

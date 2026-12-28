@@ -1,0 +1,16 @@
+# SELECT -- compliance findings under one framework.
+# Placeholder: $framework (IRI, e.g. xb:FrameworkHIPAA)
+
+PREFIX xb: <https://ontology.xibalba.solutions/ns#>
+
+SELECT ?finding ?controlId ?status ?subject ?reasonCode
+WHERE {
+    ?finding a xb:ComplianceFinding ;
+             xb:findingControl ?control ;
+             xb:findingSubject ?subject .
+    ?control xb:controlId ?controlId ;
+             xb:controlFramework $framework .
+    OPTIONAL { ?finding xb:findingStatus ?status }
+    OPTIONAL { ?finding xb:findingReasonCode ?reasonCode }
+}
+ORDER BY ASC(?controlId) ASC(?subject)

@@ -42,15 +42,43 @@ def tenant(node: URIRef | None = None) -> URIRef:
     return node
 
 
+def did_class_uri(did: str) -> URIRef:
+    return XB.DidClassSubject if did.startswith("did:integrity:agent:") else XB.DidClassKey
+
+
+def add_tenant(graph: Graph) -> URIRef:
+    from rdflib.namespace import RDFS
+
+    node = tenant()
+    graph.add((node, RDF.type, XB.Tenant))
+    graph.add((node, RDFS.label, Literal(TENANT)))
+    return node
+
+
+def add_identity(graph: Graph, agent_node: URIRef, did: str) -> URIRef:
+    """Credential node for an agent (agent IS the subject, v0.8)."""
+    tail = did.rsplit(":", 1)[-1][:24]
+    node = XBI[f"identity/{tail}"]
+    graph.add((node, RDF.type, XB.Identity))
+    graph.add((node, XB.hasSubject, agent_node))
+    graph.add((node, XB.identityDid, Literal(did)))
+    graph.add((node, XB.didClass, did_class_uri(did)))
+    graph.add((agent_node, XB.hasIdentity, node))
+    graph.add((agent_node, XB.activeIdentity, node))
+    return node
+
+
 def add_agent(graph: Graph, *, did: str = DID, name: str = "hermes", with_tenant: bool = True) -> URIRef:
     node = URIRef(did)
     graph.add((node, RDF.type, XB.Agent))
-    graph.add((node, XB.did, Literal(did)))
+    graph.add((node, RDF.type, XB.Subject))
+    graph.add((node, XB.currentDid, Literal(did)))
+    graph.add((node, XB.didClass, did_class_uri(did)))
     graph.add((node, XB.displayName, Literal(name)))
+    add_identity(graph, node, did)
     if with_tenant:
-        tnode = tenant()
-        graph.add((tnode, RDF.type, XB.Tenant))
-        graph.add((node, XB.withinTenant, tnode))
+        # v0.8: tenancy is FleetMembership only; ensure the tenant node exists.
+        add_tenant(graph)
     return node
 
 
@@ -66,14 +94,14 @@ def add_membership(
     key: str = "m1",
     agent_node: URIRef,
     surface: str = "shield",
-    state: URIRef = XB.Registered,
+    state: URIRef = XB.RegistrationStateRegistered,
     with_observed: bool = True,
     asserted_by: str | None = "shield-store",
 ) -> URIRef:
     node = XBI[f"membership/{key}"]
     graph.add((node, RDF.type, XB.FleetMembership))
     graph.add((node, XB.memberAgent, agent_node))
-    graph.add((node, XB.memberOf, tenant()))
+    graph.add((node, XB.memberOf, add_tenant(graph)))
     graph.add((node, XB.registrationState, state))
     graph.add((node, XB.enrolledAt, dt()))
     if with_observed:
@@ -112,7 +140,7 @@ def span_graph(
     return graph
 
 
-def receipt_graph(*, state: URIRef = XB.Anchored, tx_hash: str | None = TX) -> Graph:
+def receipt_graph(*, state: URIRef = XB.AnchorStateAnchored, tx_hash: str | None = TX) -> Graph:
     graph = new_graph()
     span = XBI["span/s1"]
     graph.add((span, RDF.type, XB.Span))
@@ -203,8 +231,7 @@ def add_authority(
     graph.add((node, XB.grantedBy, grantor))
     graph.add((node, XB.grantedTo, agent_node))
     graph.add((node, XB.grantsActionClass, action_class))
-    tnode = tenant_node if tenant_node is not None else tenant()
-    graph.add((tnode, RDF.type, XB.Tenant))
+    tnode = tenant_node if tenant_node is not None else add_tenant(graph)
     graph.add((node, XB.grantTenant, tnode))
     if valid_from is not None:
         graph.add((node, XB.validFrom, dt(valid_from)))
